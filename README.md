@@ -25,6 +25,42 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Shared typography
+
+Fonts load once in `app/_layout.tsx`. Use `AppText` for new text and
+`AppTextInput` for inputs:
+
+```tsx
+import { AppText } from "@/components/ui/AppText";
+import { AppTextInput } from "@/components/ui/AppTextInput";
+
+<AppText variant="heading" accessibilityRole="header">Welcome to Kapray</AppText>
+<AppText>Discover something beautiful.</AppText>
+<AppText variant="label">Email address</AppText>
+<AppTextInput
+  placeholder="you@example.com"
+  accessibilityLabel="Email address"
+  keyboardType="email-address"
+  autoCapitalize="none"
+  value={email}
+  onChangeText={setEmail}
+/>
+```
+
+`AppText` variants: `display`, `heading`, `subheading`, `body` (default),
+`emphasis`, `label`, `button`, `caption`, and `accent` (italic serif).
+Headings use DM Serif Display; body text, labels, buttons, and inputs use Manrope.
+Native text props, refs, font scaling, and custom `style` values remain available.
+
+Font families, sizes, line heights, and letter spacing live in
+`constants/typography.ts`. For a custom weight, use a family such as
+`fontFamilies.bold` rather than adding `fontWeight` to a custom font.
+Input font family, weight, style, and letter spacing are standardized; input
+size, color, spacing, and layout remain customizable through `style`.
+
+Existing `AppTextInput` consumers pick up Manrope automatically. Other existing
+`Text` and `ThemedText` usages can be migrated to `AppText` screen by screen.
+
 ## Get a fresh project
 
 When you're ready, run:

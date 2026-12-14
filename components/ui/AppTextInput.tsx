@@ -6,26 +6,16 @@ import React, {
   useRef,
 } from "react";
 import {
-  Platform,
   TextInput,
   type TextInputProps,
-  type TextStyle,
 } from "react-native";
 
+import { appInputTextStyle, typography } from "@/constants/typography";
+
+// Preserve existing imports while keeping all font settings in one place.
+export { appInputFontFamily, appInputTextStyle } from "@/constants/typography";
+
 type CommitMode = "change" | "debounce" | "blur";
-
-export const appInputFontFamily = Platform.select({
-  ios: "System",
-  android: "sans-serif",
-  default: "System",
-});
-
-export const appInputTextStyle: TextStyle = {
-  fontFamily: appInputFontFamily,
-  fontWeight: "500",
-  includeFontPadding: false,
-  letterSpacing: 0,
-};
 
 export type AppTextInputProps = Omit<TextInputProps, "onChangeText"> & {
   commitDelayMs?: number;
@@ -142,7 +132,11 @@ export const AppTextInput = forwardRef<TextInput, AppTextInputProps>(
           if (commitMode !== "change") flush();
           onSubmitEditing?.(event);
         }}
-        style={[{ textAlignVertical: "center" }, style, appInputTextStyle]}
+        style={[
+          { textAlignVertical: "center", fontSize: typography.body.fontSize },
+          style,
+          appInputTextStyle,
+        ]}
         underlineColorAndroid="transparent"
       />
     );

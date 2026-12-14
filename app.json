@@ -2,7 +2,7 @@
   "expo": {
     "name": "Clothing App",
     "slug": "clothing-app",
-    "version": "0.1.0",
+    "version": "0.0.1",
     "orientation": "portrait",
     "icon": "",
     "scheme": "myapp",
@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "com.anonymous.kapray",
+      "versionCode": 14,
       "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
