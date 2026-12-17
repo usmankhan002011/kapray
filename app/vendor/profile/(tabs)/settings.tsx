@@ -1,8 +1,6 @@
-import React, { useState } from "react";
+import React from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import {
-  Alert,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,11 +8,10 @@ import {
   View,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
-import { signOutOrThrow } from "@/services/auth/auth";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { clearSelectedVendor } from "@/store/vendorSlice";
+import { SignOutButton } from "@/components/auth/SignOutButton";
+import { useAppSelector } from "@/store/hooks";
 import {
-  apColors,
+  apColors as stylesVars,
   apFontFamily,
   apRadii,
 } from "@/components/product/addProductStyles";
@@ -50,144 +47,52 @@ function SettingsActionRow({
 
 export default function VendorSettingsScreen() {
   const router = useRouter();
-  const dispatch = useAppDispatch();
   const vendor = useAppSelector((s) => s.vendor);
-
-  const [logoutVisible, setLogoutVisible] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
 
   const vendorId = vendor?.id;
   const hasShop = vendor?.has_shop;
 
   if (!vendorId) {
-    return <Redirect href="/vendor/signin" />;
+    return <Redirect href="/(auth)/vendor/signin" />;
   }
 
   if (!hasShop) {
     return <Redirect href="/vendor/create-shop" />;
   }
 
-  async function handleLogout() {
-    try {
-      setLoggingOut(true);
-
-      await signOutOrThrow();
-
-      dispatch(clearSelectedVendor());
-      setLogoutVisible(false);
-      router.replace("/vendor/signin");
-    } catch (error: any) {
-      Alert.alert("Logout failed", error?.message ?? "Could not log out.");
-    } finally {
-      setLoggingOut(false);
-    }
-  }
-
   return (
-    <>
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.content}
-      >
-        <View style={styles.header}>
-          <Text style={styles.title}>Settings</Text>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
+      <View style={styles.header}>
+        <Text style={styles.title}>Settings</Text>
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.logoutButton,
-              pressed ? styles.pressed : null,
-            ]}
-            onPress={() => setLogoutVisible(true)}
-          >
-            <Text style={styles.logoutText}>Log out</Text>
-          </Pressable>
-        </View>
+        <SignOutButton />
+      </View>
 
-        <View style={styles.card}>
-          <SettingsActionRow
-            icon="storefront"
-            label="View Profile"
-            onPress={() => router.push("/vendor/profile/view-profile")}
-          />
+      <View style={styles.card}>
+        <SettingsActionRow
+          icon="storefront"
+          label="View Profile"
+          onPress={() => router.push("/vendor/profile/view-profile")}
+        />
 
-          <SettingsActionRow
-            icon="rate-review"
-            label="Reviews"
-            onPress={() => router.push("/vendor/profile/reviews")}
-          />
+        <SettingsActionRow
+          icon="rate-review"
+          label="Reviews"
+          onPress={() => router.push("/vendor/profile/reviews")}
+        />
 
-          <SettingsActionRow
-            icon="edit"
-            label="Edit Shop"
-            onPress={() => router.push("/vendor/profile/edit-vendor")}
-          />
-        </View>
-      </ScrollView>
-
-      <Modal
-        visible={logoutVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
-          if (!loggingOut) setLogoutVisible(false);
-        }}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Log out?</Text>
-            <Text style={styles.modalMessage}>
-              Sign in again to manage shop.
-            </Text>
-
-            <View style={styles.modalActions}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.cancelButton,
-                  pressed ? styles.pressed : null,
-                ]}
-                onPress={() => setLogoutVisible(false)}
-                disabled={loggingOut}
-              >
-                <Text style={styles.cancelText}>Cancel</Text>
-              </Pressable>
-
-              <Pressable
-                style={({ pressed }) => [
-                  styles.confirmLogoutButton,
-                  loggingOut && styles.disabledButton,
-                  pressed ? styles.pressed : null,
-                ]}
-                onPress={handleLogout}
-                disabled={loggingOut}
-              >
-                <Text style={styles.confirmLogoutText}>
-                  {loggingOut ? "Logging out..." : "Log out"}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-    </>
+        <SettingsActionRow
+          icon="edit"
+          label="Edit Shop"
+          onPress={() => router.push("/vendor/profile/edit-vendor")}
+        />
+      </View>
+    </ScrollView>
   );
 }
-
-const stylesVars = {
-  bg: apColors.bg,
-  cardBg: apColors.card,
-  border: apColors.border,
-  borderSoft: apColors.borderSoft,
-  blue: apColors.blue,
-  blueSoft: apColors.blueSoft,
-  text: apColors.text,
-  subText: apColors.subText,
-  mutedText: apColors.muted,
-  danger: apColors.danger,
-  dangerSoft: "#FEF2F2",
-  dangerBorder: "#FCA5A5",
-  white: apColors.white,
-  overlay: "rgba(15, 23, 42, 0.35)",
-};
 
 const styles = StyleSheet.create({
   container: {
@@ -235,7 +140,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: apRadii.control,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
   },
 
@@ -255,109 +160,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: stylesVars.blue,
     letterSpacing: 0,
-  },
-
-  logoutButton: {
-    minHeight: 32,
-    paddingVertical: 6,
-    paddingHorizontal: 11,
-    borderRadius: 10,
-    backgroundColor: stylesVars.dangerSoft,
-    borderWidth: 1,
-    borderColor: stylesVars.dangerBorder,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  logoutText: {
-    fontFamily: apFontFamily,
-    fontSize: 12,
-    fontWeight: "800",
-    color: stylesVars.danger,
-    letterSpacing: 0,
-  },
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: stylesVars.overlay,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-
-  modalCard: {
-    width: "100%",
-    maxWidth: 380,
-    borderRadius: apRadii.card,
-    backgroundColor: stylesVars.white,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: stylesVars.border,
-  },
-
-  modalTitle: {
-    fontFamily: apFontFamily,
-    fontSize: 18,
-    fontWeight: "800",
-    color: stylesVars.text,
-    letterSpacing: 0,
-  },
-
-  modalMessage: {
-    marginTop: 8,
-    fontFamily: apFontFamily,
-    fontSize: 14,
-    lineHeight: 20,
-    color: stylesVars.subText,
-    fontWeight: "500",
-    letterSpacing: 0,
-  },
-
-  modalActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 10,
-    marginTop: 18,
-  },
-
-  cancelButton: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: apRadii.control,
-    borderWidth: 1,
-    borderColor: stylesVars.borderSoft,
-    backgroundColor: stylesVars.white,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  cancelText: {
-    fontFamily: apFontFamily,
-    fontSize: 14,
-    fontWeight: "800",
-    color: stylesVars.text,
-    letterSpacing: 0,
-  },
-
-  confirmLogoutButton: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: apRadii.control,
-    backgroundColor: stylesVars.danger,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  confirmLogoutText: {
-    fontFamily: apFontFamily,
-    fontSize: 14,
-    fontWeight: "800",
-    color: stylesVars.white,
-    letterSpacing: 0,
-  },
-
-  disabledButton: {
-    opacity: 0.7,
   },
 
   pressed: {

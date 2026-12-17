@@ -9,7 +9,7 @@ export default function VendorIndexScreen() {
   const hasShop = vendor?.has_shop;
 
   if (!isAuthenticatedVendor) {
-    return <Redirect href="/vendor/signin" />;
+    return <Redirect href="/(auth)/vendor/signin" />;
   }
 
   if (!hasShop) {

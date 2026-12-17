@@ -115,7 +115,7 @@ const vendorSlice = createSlice({
       const isChangingVendor =
         action.payload.id != null && state.id != null && action.payload.id !== state.id;
       const next: VendorState = {
-        ...state,
+        ...(isChangingVendor ? initialState : state),
         ...action.payload,
         additional_mobile_numbers:
           action.payload.additional_mobile_numbers ??

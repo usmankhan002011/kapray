@@ -1,95 +1,67 @@
-import React, { useState } from "react";
-import {
-  Modal,
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  ActivityIndicator,
-  Alert,
-} from "react-native";
-import { resetPassword } from "@/services/auth/auth";
-import { authStyles } from "@/components/auth/authStyles";
+import { useState } from "react";
+import { AppButton } from "@/components/ui/AppButton";
+import { AppField } from "@/components/ui/AppField";
+import { AppText } from "@/components/ui/AppText";
+import { AppModal } from "@/components/ui/AppModal";
+import { ui } from "@/constants/theme";
+import { finishPasswordReset, resetPassword } from "@/services/auth/auth";
+import { authMessage, emailCodeField } from "@/utils/auth/credentials";
+import { AuthNotice } from "./AuthNotice";
+import { useCredentials } from "./useCredentials";
 
-type ForgotPasswordModalProps = {
-  visible: boolean;
-  onClose: () => void;
-};
+type Props = { initialEmail: string; onClose: () => void; onReset: (email: string) => void };
 
-export function ForgotPasswordModal({
-  visible,
-  onClose,
-}: ForgotPasswordModalProps) {
-  const [email, setEmail] = useState("");
-  const [loading, setLoading] = useState(false);
+export function ForgotPasswordModal({ initialEmail, onClose, onReset }: Props) {
+  const fields = useCredentials("reset", initialEmail);
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [resent, setResent] = useState(false);
+  const [pending, setPending] = useState<"send" | "change" | null>(null);
+  const busy = pending !== null;
 
-  const handleReset = async () => {
-    if (!email.trim()) {
-      Alert.alert("Missing email", "Please enter your email address.");
-      return;
-    }
-
+  async function submit(send: boolean) {
+    if (busy || !fields.validate(send)) return;
+    setPending(send ? "send" : "change");
+    setError("");
     try {
-      setLoading(true);
-
-      const { error } = await resetPassword(email.trim());
-
-      if (error) {
-        throw error;
+      if (send) {
+        const result = await resetPassword(fields.email);
+        if (result.error) throw result.error;
+        fields.clear();
+        setCode("");
+        setResent(sent);
+        setSent(true);
+      } else {
+        await finishPasswordReset(fields.email, code, fields.password);
+        onReset(fields.email);
       }
-
-      Alert.alert(
-        "Reset link sent",
-        "If this email is registered, a password reset link has been sent.",
-      );
-      setEmail("");
-      onClose();
-    } catch (error: any) {
-      Alert.alert("Error", error?.message || "Could not send reset link.");
+    } catch (err) {
+      setError(authMessage(err));
     } finally {
-      setLoading(false);
+      setPending(null);
     }
-  };
+  }
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
-      <View style={authStyles.modalOverlay}>
-        <View style={authStyles.modalCard}>
-          <Text style={authStyles.title}>Reset Password</Text>
-          <Text style={authStyles.subtitle}>
-            Enter your email to receive a password reset link.
-          </Text>
-
-          <Text style={authStyles.label}>Email</Text>
-          <TextInput
-            value={email}
-            onChangeText={setEmail}
-            placeholder="Enter your email"
-            style={authStyles.input}
-            autoCapitalize="none"
-            keyboardType="email-address"
-          />
-
-          <Pressable
-            onPress={handleReset}
-            style={[
-              authStyles.primaryBtn,
-              loading && authStyles.primaryBtnDisabled,
-            ]}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={authStyles.primaryText}>Send reset link</Text>
-            )}
-          </Pressable>
-
-          <Pressable onPress={onClose} style={authStyles.secondaryBtn}>
-            <Text style={authStyles.secondaryText}>Cancel</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
+    <AppModal title={sent ? "Choose a new password" : "Reset password"} onClose={onClose} busy={busy}>
+      <AppText variant="label" style={ui.muted}>
+        {sent ? `If you have an account, check ${fields.email} for your 8-digit code.` : "Enter your email to receive a reset code."}
+      </AppText>
+      {sent ? (
+        <>
+          <AppField {...emailCodeField} label="Reset code" value={code} editable={!busy}
+            onChangeText={(value) => { setCode(value); setResent(false); setError(""); }} />
+          <AppField {...fields.passwordField} editable={!busy} />
+          <AppField {...fields.repeatField} editable={!busy} />
+        </>
+      ) : <AppField {...fields.emailField} editable={!busy} />}
+      <AuthNotice error={error} message={resent ? "Code requested. Check your latest email." : ""} />
+      <AppButton label={sent ? "Change password" : "Send reset code"} arrow
+        loading={sent ? pending === "change" : busy} disabled={sent && (code.length !== 8 || pending === "send")}
+        onPress={() => submit(!sent)} />
+      {sent && <AppButton variant="link" label="Request a new code" disabled={pending === "change"}
+        loading={pending === "send"} onPress={() => submit(true)} />}
+    </AppModal>
   );
 }

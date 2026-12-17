@@ -30,6 +30,14 @@ export type SupabaseQueryMock = {
 
 const tableQueries = new Map<string, SupabaseQueryMock>();
 
+export const signInWithPasswordMock = jest.fn();
+export const signUpMock = jest.fn();
+export const verifyOtpMock = jest.fn();
+export const resendMock = jest.fn();
+export const recoveryAuth = {
+  verifyOtp: jest.fn(), updateUser: jest.fn(), signOut: jest.fn(),
+};
+export const createRecoveryClient = () => ({ auth: recoveryAuth });
 export const getUserMock = jest.fn();
 export const getSessionMock = jest.fn();
 export const onAuthStateChangeMock = jest.fn();
@@ -40,10 +48,12 @@ export const updateUserMock = jest.fn();
 export const signOutMock = jest.fn();
 export const rpcMock = jest.fn();
 export const getPublicUrlMock = jest.fn();
+export const createSignedUrlsMock = jest.fn();
 export const uploadMock = jest.fn();
 export const storageFromMock = jest.fn(() => ({
   getPublicUrl: getPublicUrlMock,
   upload: uploadMock,
+  createSignedUrls: createSignedUrlsMock,
 }));
 export const fromMock = jest.fn((table: string) => {
   const query = tableQueries.get(table);
@@ -53,6 +63,10 @@ export const fromMock = jest.fn((table: string) => {
 
 export const supabase = {
   auth: {
+    signInWithPassword: signInWithPasswordMock,
+    signUp: signUpMock,
+    verifyOtp: verifyOtpMock,
+    resend: resendMock,
     getUser: getUserMock,
     getSession: getSessionMock,
     onAuthStateChange: onAuthStateChangeMock,
@@ -109,6 +123,7 @@ export function registerTableQuery(
 export function resetSupabaseMock(): void {
   jest.clearAllMocks();
   tableQueries.clear();
+  recoveryAuth.signOut.mockResolvedValue({ error: null });
   getUserMock.mockResolvedValue({ data: { user: null }, error: null });
   getSessionMock.mockResolvedValue({ data: { session: null }, error: null });
   onAuthStateChangeMock.mockReturnValue({
@@ -125,5 +140,6 @@ export function resetSupabaseMock(): void {
   getPublicUrlMock.mockImplementation((path: string) => ({
     data: { publicUrl: `https://storage.test/${path}` },
   }));
+  createSignedUrlsMock.mockResolvedValue({ data: [], error: null });
   uploadMock.mockResolvedValue({ data: null, error: null });
 }

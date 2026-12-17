@@ -1,222 +1,124 @@
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
-import { Href, router, useRootNavigationState, useSegments } from "expo-router";
+import { type Href, router, useRootNavigationState, useSegments, useGlobalSearchParams } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
-
-import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useEffect, useRef, useState } from "react";
+import { Modal, View } from "react-native";
+import { AppButton } from "@/components/ui/AppButton";
+import { AppText } from "@/components/ui/AppText";
+import { ui } from "@/constants/theme";
 import {
-  getAppSession,
-  getVendorForAuthUser,
-  subscribeToAuthStateChanges,
+  getVendorForAuthUser, signOutOrThrow, subscribeToAuthStateChanges, type AccountType,
 } from "@/services/auth/auth";
 import { useAppDispatch } from "@/store/hooks";
 import { clearBuyer, setBuyer } from "@/store/buyerSlice";
-import { clearSelectedVendor, setSelectedVendor } from "@/store/vendorSlice";
+import { clearSelectedVendor, setSelectedVendor, type VendorState } from "@/store/vendorSlice";
+import { buyerDestination, accountRole } from "@/utils/auth/navigation";
 
 SplashScreen.preventAutoHideAsync();
 
-type AppRole = "buyer" | "vendor" | null;
-
-function getRoleFromSession(session: Session | null): AppRole {
-  const role = session?.user?.user_metadata?.role;
-
-  if (role === "buyer") return "buyer";
-  if (role === "vendor") return "vendor";
-
-  return null;
-}
-
 export default function AppStarter() {
   const dispatch = useAppDispatch();
-  const colorScheme = useColorScheme();
-  const rootNavigationState = useRootNavigationState();
+  const navigation = useRootNavigationState();
   const segments = useSegments();
-
-  const [bootstrapped, setBootstrapped] = useState(false);
-  const [pendingRole, setPendingRole] = useState<AppRole | undefined>();
-
-  const didBootstrapRef = useRef(false);
-  const lastHandledSessionRef = useRef<string | null>(null);
-
-  const hydrateFromSession = useCallback(
-    async (session: Session | null) => {
-      const role = getRoleFromSession(session);
-
-      if (!session || !role) {
-        dispatch(clearBuyer());
-        dispatch(clearSelectedVendor());
-        return { role: null as AppRole };
-      }
-
-      const user = session.user;
-
-      if (role === "buyer") {
-        dispatch(clearBuyer());
-        dispatch(clearSelectedVendor());
-        dispatch(
-          setBuyer({
-            userId: user.id,
-            email: user.email ?? null,
-            name: user.user_metadata?.name ?? null,
-            role: "buyer",
-            isAuthenticated: true,
-          }),
-        );
-
-        return { role: "buyer" as const };
-      }
-
-      if (role === "vendor") {
-        dispatch(clearBuyer());
-        const { data: vendor, error } = await getVendorForAuthUser(user.id);
-
-        // Important:
-        // Vendor auth account may exist before create-shop inserts vendor row.
-        // Keep the vendor logged in and let /vendor route gate decide next step.
-        if (error) {
-          console.warn("Vendor hydrate error:", error);
-
-          dispatch(
-            setSelectedVendor({
-              id: null,
-              auth_user_id: user.id,
-              email: user.email ?? null,
-              name: user.user_metadata?.name ?? null,
-              owner_name: user.user_metadata?.name ?? null,
-              has_shop: false,
-            }),
-          );
-
-          return { role: "vendor" as const };
-        }
-
-        if (!vendor) {
-          dispatch(
-            setSelectedVendor({
-              id: null,
-              auth_user_id: user.id,
-              email: user.email ?? null,
-              name: user.user_metadata?.name ?? null,
-              owner_name: user.user_metadata?.name ?? null,
-              has_shop: false,
-            }),
-          );
-
-          return { role: "vendor" as const };
-        }
-
-        dispatch(
-          setSelectedVendor({
-            ...(vendor as any),
-            id: Number((vendor as any).id),
-            auth_user_id: (vendor as any).auth_user_id ?? user.id,
-            has_shop:
-              (vendor as any).has_shop != null
-                ? Boolean((vendor as any).has_shop)
-                : Boolean((vendor as any).shop_name),
-          }),
-        );
-
-        return { role: "vendor" as const };
-      }
-
-      return { role: null as AppRole };
-    },
-    [dispatch],
-  );
-
-  const navigateForRole = useCallback(
-    (role: AppRole) => {
-      const inAuth = segments[0] === "(auth)";
-      const inVendor = segments[0] === "vendor";
-
-      if (role === "vendor") {
-        if (!inVendor) {
-          router.replace("/vendor" as Href);
-        }
-        return;
-      }
-
-      if (role === "buyer") {
-        if (inAuth || inVendor) {
-          router.replace("/" as Href);
-        }
-        return;
-      }
-
-      if (!role && inVendor) {
-        router.replace("/vendor/signin" as Href);
-      }
-    },
-    [segments],
-  );
-
-  const bootstrap = useCallback(async () => {
-    try {
-      const { data } = await getAppSession();
-      const session = data.session ?? null;
-
-      lastHandledSessionRef.current = session?.access_token ?? null;
-
-      const { role } = await hydrateFromSession(session);
-      setPendingRole(role);
-    } catch (error) {
-      console.warn("App bootstrap error:", error);
-      dispatch(clearBuyer());
-      dispatch(clearSelectedVendor());
-      setPendingRole(null);
-    } finally {
-      setBootstrapped(true);
-      await SplashScreen.hideAsync();
-    }
-  }, [dispatch, hydrateFromSession, navigateForRole]);
+  const { redirectTo } = useGlobalSearchParams<{ redirectTo?: string }>();
+  const [pending, setPending] = useState<{ role: AccountType | null; signedOut: boolean }>();
+  const handled = useRef<typeof pending>(undefined);
+  const [failure, setFailure] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (didBootstrapRef.current) return;
-    didBootstrapRef.current = true;
-    bootstrap();
-  }, [bootstrap]);
+    let revision = 0;
+    let lastAccount: string | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const { data: listener } = subscribeToAuthStateChanges((event, session) => {
+      const user = session?.user;
+      const role = accountRole(user?.user_metadata?.role);
+      const key = JSON.stringify([user?.id, role]);
+      if (lastAccount === key && event !== "USER_UPDATED") return;
+      lastAccount = key;
+      const current = ++revision;
 
-  useEffect(() => {
-    const { data: listener } = subscribeToAuthStateChanges(
-      async (_event, session) => {
-        const sessionKey = session?.access_token ?? null;
-
-        if (lastHandledSessionRef.current === sessionKey && bootstrapped) {
-          return;
+      // Return from the Supabase callback before requesting data with the same auth lock.
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        try {
+          if (role === "vendor" && user) {
+            const { data, error } = await getVendorForAuthUser(user.id);
+            if (current !== revision) return;
+            if (error) throw error;
+            const vendor = data as Partial<VendorState> | null;
+            dispatch(clearBuyer());
+            dispatch(clearSelectedVendor());
+            dispatch(setSelectedVendor({
+              ...vendor,
+              id: vendor?.id ?? null,
+              auth_user_id: user.id,
+              name: vendor?.name ?? user.user_metadata?.name ?? null,
+              email: vendor?.email ?? user.email ?? null,
+              has_shop: vendor?.has_shop ?? Boolean(vendor?.shop_name),
+            }));
+          } else {
+            dispatch(clearSelectedVendor());
+            dispatch(clearBuyer());
+            if (role === "buyer" && user) {
+              dispatch(setBuyer({
+                userId: user.id, email: user.email ?? null, name: user.user_metadata?.name ?? null,
+                role, isAuthenticated: true,
+              }));
+            }
+          }
+          setFailure("");
+          setPending({ role, signedOut: event === "SIGNED_OUT" });
+        } catch {
+          if (current !== revision) return;
+          dispatch(clearBuyer());
+          dispatch(clearSelectedVendor());
+          setFailure("We couldn’t load your shop. Check your connection and try again.");
+        } finally {
+          if (current === revision) void SplashScreen.hideAsync();
         }
-
-        lastHandledSessionRef.current = sessionKey;
-
-        const { role } = await hydrateFromSession(session);
-        setPendingRole(role);
-      },
-    );
-
+      }, 0);
+    });
     return () => {
+      revision++;
+      clearTimeout(timer);
       listener.subscription.unsubscribe();
     };
-  }, [bootstrapped, hydrateFromSession]);
+  }, [dispatch, attempt]);
 
   useEffect(() => {
-    if (!bootstrapped || !rootNavigationState?.key) return;
-    if (pendingRole === undefined) return;
-
-    navigateForRole(pendingRole);
-    setPendingRole(undefined);
-  }, [bootstrapped, navigateForRole, pendingRole, rootNavigationState?.key]);
-
-  if (!bootstrapped) return null;
+    if (!navigation?.key || !pending || handled.current === pending) return;
+    handled.current = pending;
+    const inVendor = segments[0] === "vendor";
+    if (pending.signedOut) {
+      router.dismissTo("/");
+    } else if (pending.role === "vendor") {
+      if (!inVendor) router.dismissTo("/vendor");
+    } else if (pending.role === "buyer") {
+      if (segments[0] !== "(auth)" && !inVendor && segments.length) return;
+      const previous = router.canGoBack() ? navigation.routes[navigation.index - 1]?.name : undefined;
+      const destination = buyerDestination(redirectTo, previous);
+      if (destination === "back") router.back();
+      else router.dismissTo(destination as Href);
+    } else if (inVendor) {
+      router.replace("/(auth)/vendor/signin");
+    }
+  }, [pending, navigation, redirectTo, segments]);
 
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+    <>
       <StatusBar hidden />
-    </ThemeProvider>
+      {!!failure && (
+        <Modal animationType="fade">
+          <View style={[ui.screen, ui.page, { justifyContent: "center" }]}>
+            <AppText variant="heading">Your shop</AppText>
+            <AppText accessibilityRole="alert">{failure}</AppText>
+            <AppButton label="Try again" onPress={() => setAttempt((n) => n + 1)} />
+            <AppButton variant="link" label="Sign out"
+              onPress={() => signOutOrThrow().catch(() => setFailure("Couldn’t sign out. Please try again."))} />
+          </View>
+        </Modal>
+      )}
+    </>
   );
 }
