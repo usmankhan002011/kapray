@@ -1,11 +1,16 @@
 // utils/supabase/client.ts
 
 import { createClient } from "@supabase/supabase-js";
-import { Database } from "./supabase";
-import { PROJECT_URL, API_PUBLIC_KEY } from "./supabaseSecrets";
+import type { Database } from "@/supabase/supabase";
+import Constants from "expo-constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export const supabase = createClient<Database>(PROJECT_URL, API_PUBLIC_KEY, {
+const backend = Constants.expoConfig?.extra?.backend;
+if (!backend?.url || !backend?.publishableKey) {
+  throw new Error("Kapray's Supabase configuration is missing. Rebuild with the correct environment.");
+}
+
+export const supabase = createClient<Database>(backend.url, backend.publishableKey, {
   auth: {
     storage: AsyncStorage,
     autoRefreshToken: true,
@@ -13,3 +18,15 @@ export const supabase = createClient<Database>(PROJECT_URL, API_PUBLIC_KEY, {
     detectSessionInUrl: false,
   },
 });
+
+// Recovery must never replace the signed-in shopper or enter persisted app state.
+export function createRecoveryClient() {
+  return createClient<Database>(backend.url, backend.publishableKey, {
+    auth: {
+      storageKey: "kapray-password-recovery",
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false,
+    },
+  });
+}

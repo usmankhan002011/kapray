@@ -1,4 +1,4 @@
-package com.anonymous.kapray
+package com.ankukdevelopers.kapray
 import expo.modules.splashscreen.SplashScreenManager
 
 import android.os.Build
