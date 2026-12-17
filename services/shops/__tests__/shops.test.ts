@@ -9,15 +9,13 @@ beforeEach(resetSupabaseMock);
 
 describe("shops service", () => {
   it("loads vendors ordered by name", async () => {
-    const vendors = [
-      { id: 7, name: "Ayesha", shop_name: "Kapray", location: "Lahore" },
-    ];
+    const vendors = [{ id: 7, shop_name: "Kapray" }];
     const query = createQueryMock({ list: { data: vendors, error: null } });
     registerTableQuery("vendor", query);
 
     await expect(getShopVendors()).resolves.toEqual(vendors);
-    expect(query.select).toHaveBeenCalledWith("id, name, shop_name, location");
-    expect(query.order).toHaveBeenCalledWith("name", { ascending: true });
+    expect(query.select).toHaveBeenCalledWith("id, shop_name, profile_image_path");
+    expect(query.order).toHaveBeenCalledWith("shop_name", { ascending: true });
   });
 
   it("propagates vendor query errors", async () => {

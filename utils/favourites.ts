@@ -1,4 +1,4 @@
-﻿import AsyncStorage from "@react-native-async-storage/async-storage";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const FAVOURITES_STORAGE_KEY = "kapray:favourite_product_ids";
 

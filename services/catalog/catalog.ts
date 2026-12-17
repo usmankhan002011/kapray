@@ -55,25 +55,49 @@ export async function getPriceBands(): Promise<PriceBandItem[]> {
   return data ?? [];
 }
 
-export function getCatalogProductsPage(from: number, to: number) {
-  return appSupabase
-    .from("products")
-    .select(PRODUCT_COLUMNS)
-    .order("created_at", { ascending: false })
-    .range(from, to);
+export type CatalogScope = { vendorIds?: string[]; savedIds?: number[] };
+
+export function getCatalogProductsPage(from: number, to: number, scope: CatalogScope = {}) {
+  const query = appSupabase.from("products").select(PRODUCT_COLUMNS);
+  if (scope.vendorIds?.length) query.in("vendor_id", scope.vendorIds.map(Number));
+  if (scope.savedIds) query.in("id", scope.savedIds);
+  return query.order("created_at", { ascending: false })
+    .order("id", { ascending: false }).range(from, to);
 }
 
 export function getResultFilterLookupQueries() {
   return Promise.all(getCommonLookupQueries());
 }
 
-export function getInitialCatalogQueries(from: number, to: number) {
-  return Promise.all([
-    getCatalogProductsPage(from, to),
-    appSupabase
-      .from("dress_types")
-      .select("id, name")
-      .order("id", { ascending: true }),
+function catalogLookups() {
+  return [
+    appSupabase.from("dress_types").select("id, name").order("id", { ascending: true }),
     ...getCommonLookupQueries(),
-  ]);
+  ] as const;
+}
+
+export function getInitialCatalogQueries(from: number, to: number, scope?: CatalogScope) {
+  return Promise.all([getCatalogProductsPage(from, to, scope), ...catalogLookups()]);
+}
+
+const lookupFields = ["dressTypeIds", "fabricTypeIds", "workTypeIds", "workDensityIds", "originCityIds", "wearStateIds"];
+
+function mapNames(lookups: { data: { id: number | string; name: string | null }[] | null }[]) {
+  return Object.fromEntries(lookups.map(({ data }, index) => [
+    lookupFields[index], Object.fromEntries((data ?? []).map(({ id, name }) => [id, name ?? ""])),
+  ]));
+}
+
+export async function getFilterNames() {
+  return mapNames(await Promise.all(catalogLookups()));
+}
+
+export async function loadCatalogPage(from: number, size: number, scope: CatalogScope) {
+  const to = from + size - 1;
+  const [products, ...lookups] = from === 0
+    ? await getInitialCatalogQueries(from, to, scope)
+    : [await getCatalogProductsPage(from, to, scope)] as const;
+  if (products.error) throw products.error;
+  const names = mapNames(lookups);
+  return { rows: products.data ?? [], names, more: products.data?.length === size };
 }

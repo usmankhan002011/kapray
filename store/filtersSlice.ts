@@ -1,5 +1,8 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
+export type Occasion = "For you" | "Everyday" | "Festive" | "Fabrics";
+export type Tone = "Any" | "Blush" | "Sage" | "Ivory";
+
 type Multi = string[];
 
 export type ProductCategoryFilter =
@@ -37,6 +40,8 @@ export type FiltersState = {
   maxCostPkr: number | null;
 
   vendorIds: Multi;
+  occasion: Occasion;
+  tone: Tone;
 };
 
 const initialState: FiltersState = {
@@ -59,6 +64,8 @@ const initialState: FiltersState = {
   maxCostPkr: null,
 
   vendorIds: [],
+  occasion: "For you",
+  tone: "Any",
 };
 
 function toggleId(arr: string[], id: string) {
@@ -110,6 +117,8 @@ const filtersSlice = createSlice({
   initialState,
   reducers: {
     resetAllFilters: () => initialState,
+    setOccasion: (state, action: PayloadAction<Occasion>) => { state.occasion = action.payload; },
+    setTone: (state, action: PayloadAction<Tone>) => { state.tone = action.payload; },
 
     setDressTypeId: (state, action: PayloadAction<string | null>) => {
       state.dressTypeId = action.payload;
@@ -134,18 +143,6 @@ const filtersSlice = createSlice({
       state.dressTypeId = state.dressTypeIds.length
         ? String(state.dressTypeIds[0])
         : null;
-
-      state.fabricTypeIds = [];
-      state.colorShadeIds = [];
-      state.workTypeIds = [];
-      state.workSubTypeMap = {};
-      state.workDensityIds = [];
-      state.originCityIds = [];
-      state.wearStateIds = [];
-      state.priceBandIds = [];
-
-      state.minCostPkr = null;
-      state.maxCostPkr = null;
     },
 
     clearFabricTypes: (state) => {
@@ -296,6 +293,8 @@ const filtersSlice = createSlice({
 
 export const {
   resetAllFilters,
+  setOccasion,
+  setTone,
   setDressTypeId,
   setDressTypeIds,
 
