@@ -29,7 +29,7 @@ describe("purchase product service", () => {
     const product = {
       id: 12,
       product_code: "KP-12",
-      vendor: { id: 7, name: "Ayesha" },
+      vendor: { id: 7, shop_name: "Kapray Studio" },
     };
     const query = createQueryMock({
       single: { data: product, error: null },
@@ -41,6 +41,7 @@ describe("purchase product service", () => {
     ).resolves.toEqual(product);
     expect(query.eq).toHaveBeenCalledWith("product_code", "KP-12");
     expect(query.limit).not.toHaveBeenCalled();
+    expect(query.select.mock.calls[0][0]).not.toMatch(/email|mobile|address|certificate|auth_user/);
   });
 
   it("propagates product query errors", async () => {

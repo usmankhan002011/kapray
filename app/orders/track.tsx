@@ -1,32 +1,32 @@
 // app/orders/track.tsx
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
-  TextInput,
+  ScrollView,
   View,
 } from "react-native";
+import { ShopIcon } from "@/components/shop/ShopIcon";
+import { AppButton } from "@/components/ui/AppButton";
+import { AppField } from "@/components/ui/AppField";
+import { AppLoading } from "@/components/ui/AppLoading";
+import { AppText } from "@/components/ui/AppText";
+import { ui } from "@/constants/theme";
+import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import {
   getReviewedOrderIds,
   getTrackedOrders,
   searchOrderVendors,
+  type OrderTrackingVendor,
 } from "@/services/orders/orderTracking";
 import {
-  apColors,
+  apColors as stylesVars,
   apFontFamily,
   apRadii,
 } from "@/components/product/addProductStyles";
-
-type VendorRow = {
-  id: number;
-  shop_name?: string | null;
-  name?: string | null;
-};
 
 type OrderRow = {
   id: number;
@@ -155,15 +155,19 @@ function getSelectedVariant(spec: any) {
 }
 
 export default function TrackOrdersScreen() {
+  const buyerId = useAppSelector((state) => state.buyer.userId);
+  return <TrackOrders key={buyerId ?? "guest"} buyerId={buyerId} />;
+}
+
+function TrackOrders({ buyerId }: { buyerId: string | null | undefined }) {
   const router = useRouter();
 
   const [buyerName, setBuyerName] = useState("");
   const [buyerMobile, setBuyerMobile] = useState("");
 
   const [vendorQuery, setVendorQuery] = useState("");
-  const [vendorLoading, setVendorLoading] = useState(false);
-  const [vendorOptions, setVendorOptions] = useState<VendorRow[]>([]);
-  const [selectedVendor, setSelectedVendor] = useState<VendorRow | null>(null);
+  const [vendorResult, setVendorResult] = useState<{ query: string; rows: OrderTrackingVendor[] } | null>(null);
+  const [selectedVendor, setSelectedVendor] = useState<OrderTrackingVendor | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<OrderRow[]>([]);
@@ -173,44 +177,32 @@ export default function TrackOrdersScreen() {
   const buyerMobileTrim = useMemo(() => norm(buyerMobile), [buyerMobile]);
 
   const canSearch = useMemo(() => {
-    return buyerMobileTrim.length >= 10;
+    return !buyerMobileTrim || buyerMobileTrim.length >= 10;
   }, [buyerMobileTrim]);
 
-  const loadVendors = useCallback(async () => {
-    const q = norm(vendorQuery);
-    if (!q || q.length < 2) {
-      setVendorOptions([]);
-      return;
-    }
-
-    try {
-      setVendorLoading(true);
-
-      const data = await searchOrderVendors(q);
-
-      const mapped: VendorRow[] = (data ?? []).map((v: any) => ({
-        id: Number(v.id),
-        shop_name: v.shop_name ?? null,
-        name: v.name ?? null,
-      }));
-
-      setVendorOptions(mapped);
-    } catch (e: any) {
-      console.warn("vendor search error:", e?.message ?? e);
-      setVendorOptions([]);
-    } finally {
-      setVendorLoading(false);
-    }
-  }, [vendorQuery]);
+  const query = norm(vendorQuery);
+  const vendorLoading = query.length >= 2 && vendorResult?.query !== query;
+  const vendorOptions = vendorResult?.query === query ? vendorResult.rows : [];
 
   useEffect(() => {
-    loadVendors();
-  }, [loadVendors]);
+    if (query.length < 2 || selectedVendor) return;
+    let current = true;
+    searchOrderVendors(query)
+      .then((rows) => {
+        if (current) setVendorResult({ query, rows });
+      })
+      .catch((error) => {
+        if (!current) return;
+        console.warn("vendor search error:", error);
+        setVendorResult({ query, rows: [] });
+      });
+    return () => { current = false; };
+  }, [query, selectedVendor]);
 
   const clearVendor = () => {
     setSelectedVendor(null);
     setVendorQuery("");
-    setVendorOptions([]);
+    setVendorResult(null);
   };
 
   const searchOrders = useCallback(async () => {
@@ -273,29 +265,22 @@ export default function TrackOrdersScreen() {
     }
   }, [buyerMobileTrim, buyerNameTrim, canSearch, selectedVendor]);
 
-  const renderVendorOption = ({ item }: { item: VendorRow }) => {
-    const label = safeText(item.shop_name || item.name || `Vendor #${item.id}`);
-    const sub = item.shop_name && item.name ? safeText(item.name) : "";
+  const renderVendorOption = (item: OrderTrackingVendor) => {
+    const label = safeText(item.shop_name || `Vendor #${item.id}`);
 
     return (
       <Pressable
+        key={item.id}
         onPress={() => {
           setSelectedVendor(item);
-          setVendorOptions([]);
+          setVendorResult(null);
         }}
         style={({ pressed }) => [
           styles.vendorOption,
           pressed && styles.pressed,
         ]}
       >
-        <Text style={styles.vendorOptionTitle} numberOfLines={1}>
-          {label}
-        </Text>
-        {!!sub ? (
-          <Text style={styles.vendorOptionSub} numberOfLines={1}>
-            {sub}
-          </Text>
-        ) : null}
+        <AppText variant="label" numberOfLines={1}>{label}</AppText>
       </Pressable>
     );
   };
@@ -402,218 +387,70 @@ export default function TrackOrdersScreen() {
   const selectedVendorLabel = useMemo(() => {
     if (!selectedVendor) return "";
     return safeText(
-      selectedVendor.shop_name ||
-        selectedVendor.name ||
-        `Vendor #${selectedVendor.id}`,
+      selectedVendor.shop_name || `Vendor #${selectedVendor.id}`,
     );
   }, [selectedVendor]);
 
-  return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Track Order</Text>
-        <Text style={styles.subtitle}>Search your orders without login</Text>
-
-        <View style={styles.cardForm}>
-          <Text style={styles.label}>Buyer Mobile (required)</Text>
-          <TextInput
-            value={buyerMobile}
-            onChangeText={setBuyerMobile}
-            placeholder="03XXXXXXXXX"
-            keyboardType="phone-pad"
-            style={styles.input}
-            placeholderTextColor={stylesVars.placeholder}
-          />
-
-          <Text style={styles.label}>Buyer Name (optional)</Text>
-          <TextInput
-            value={buyerName}
-            onChangeText={setBuyerName}
-            placeholder="e.g., Arif"
-            style={styles.input}
-            placeholderTextColor={stylesVars.placeholder}
-          />
-
-          <Text style={styles.label}>Vendor (optional)</Text>
-
+  const header = (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <ShopIcon name="arrow-left" label="Back" onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")} />
+        <AppText variant="heading" accessibilityRole="header">Track order</AppText>
+      </View>
+      <AppText variant="label" style={ui.muted}>
+        {buyerId ? "Search orders placed with your account." : "Sign in with the account you used at checkout."}
+      </AppText>
+      {!buyerId ? (
+        <AppButton label="Sign in" arrow onPress={() => router.push({
+          pathname: "/(auth)/buyer/signin", params: { redirectTo: "/orders/track" },
+        })} />
+      ) : (
+        <View style={ui.card}>
+          <AppField label="Buyer mobile (optional)" placeholder="03XXXXXXXXX" keyboardType="phone-pad"
+            value={buyerMobile} onChangeText={setBuyerMobile}
+            error={canSearch ? undefined : "Enter at least 10 digits or leave this field blank."} />
+          <AppField label="Buyer name (optional)" placeholder="e.g. Arif" value={buyerName} onChangeText={setBuyerName} />
           {selectedVendor ? (
             <View style={styles.selectedVendorRow}>
-              <View style={styles.selectedVendorInfo}>
-                <Text style={styles.selectedVendorTitle} numberOfLines={1}>
-                  {selectedVendorLabel}
-                </Text>
-                <Text style={styles.selectedVendorSub}>Filter applied</Text>
+              <View style={{ flex: 1 }}>
+                <AppText variant="label" numberOfLines={1}>{selectedVendorLabel}</AppText>
+                <AppText variant="caption" style={ui.muted}>Filter applied</AppText>
               </View>
-
-              <Pressable
-                onPress={clearVendor}
-                style={({ pressed }) => [
-                  styles.clearBtn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.clearBtnText}>Clear</Text>
-              </Pressable>
+              <AppButton variant="link" label="Clear" onPress={clearVendor} />
             </View>
           ) : (
             <>
-              <TextInput
-                value={vendorQuery}
-                onChangeText={setVendorQuery}
-                placeholder="Type vendor name (2+ letters)..."
-                style={styles.input}
-                placeholderTextColor={stylesVars.placeholder}
-              />
-
-              {vendorLoading ? (
-                <View style={styles.loadingRow}>
-                  <ActivityIndicator />
-                  <Text style={styles.helper}>Searching vendors…</Text>
-                </View>
-              ) : null}
-
-              {vendorOptions.length ? (
-                <View style={styles.vendorOptionsBox}>
-                  <FlatList
-                    data={vendorOptions}
-                    keyExtractor={(x) => String(x.id)}
-                    renderItem={renderVendorOption}
-                    keyboardShouldPersistTaps="handled"
-                  />
-                </View>
-              ) : null}
+              <AppField label="Vendor (optional)" placeholder="Type at least 2 letters"
+                value={vendorQuery} onChangeText={setVendorQuery} />
+              {vendorLoading && <AppLoading label="Searching vendors…" />}
+              {vendorOptions.length > 0 && (
+                <ScrollView style={styles.vendorOptionsBox} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                  {vendorOptions.map(renderVendorOption)}
+                </ScrollView>
+              )}
             </>
           )}
-
-          <Pressable
-            onPress={searchOrders}
-            disabled={!canSearch || loading}
-            style={({ pressed }) => [
-              styles.primaryBtn,
-              (!canSearch || loading) && styles.disabledBtn,
-              pressed && canSearch && !loading && styles.pressed,
-            ]}
-          >
-            <Text style={styles.primaryText}>
-              {loading ? "Searching…" : "Track Order"}
-            </Text>
-          </Pressable>
-
-          {!canSearch ? (
-            <Text style={styles.helper}>
-              Enter buyer mobile (at least 10 digits) to search.
-            </Text>
-          ) : null}
+          <AppButton label="Track order" loading={loading} disabled={!canSearch} onPress={searchOrders} />
         </View>
-      </View>
-
-      {loading ? (
-        <View style={styles.loadingArea}>
-          <ActivityIndicator />
-          <Text style={styles.helper}>Loading orders…</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={rows}
-          keyExtractor={(x) => String(x.id)}
-          renderItem={renderItem}
-          contentContainerStyle={styles.list}
-          ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>
-                {searched ? "No orders found" : "Search to view orders"}
-              </Text>
-              <Text style={styles.emptyText}>
-                Use buyer mobile. Add name or vendor to narrow results.
-              </Text>
-            </View>
-          }
-        />
       )}
-    </SafeAreaView>
+    </View>
+  );
+
+  return (
+    <FlatList style={ui.screen} contentContainerStyle={styles.list}
+      data={buyerId && !loading ? rows : []} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+      keyExtractor={(item) => String(item.id)} renderItem={renderItem} ListHeaderComponent={header}
+      ListEmptyComponent={buyerId && !loading ? (
+        <View style={styles.empty}>
+          <AppText variant="emphasis">{searched ? "No orders found" : "Search to view orders"}</AppText>
+          <AppText variant="label" style={[ui.muted, ui.center]}>Use the filters to narrow down your orders.</AppText>
+        </View>
+      ) : undefined}
+    />
   );
 }
 
-const stylesVars = {
-  bg: apColors.bg,
-  cardBg: apColors.card,
-  border: apColors.border,
-  borderSoft: apColors.borderSoft,
-  blue: apColors.blue,
-  blueSoft: apColors.blueSoft,
-  text: apColors.text,
-  subText: apColors.subText,
-  mutedText: apColors.muted,
-  placeholder: "#94A3B8",
-  danger: apColors.danger,
-  dangerSoft: "#FEE2E2",
-  dangerBorder: "#FCA5A5",
-  success: apColors.success,
-  successSoft: apColors.successSoft,
-  white: apColors.white,
-  black: "#000000",
-};
-
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: stylesVars.bg,
-  },
-
-  header: {
-    padding: 16,
-    gap: 10,
-    backgroundColor: stylesVars.bg,
-  },
-
-  title: {
-    fontFamily: apFontFamily,
-    fontSize: 18,
-    fontWeight: "800",
-    color: stylesVars.text,
-    letterSpacing: 0,
-  },
-
-  subtitle: {
-    fontFamily: apFontFamily,
-    fontSize: 13,
-    lineHeight: 18,
-    color: stylesVars.mutedText,
-    fontWeight: "500",
-    letterSpacing: 0,
-  },
-
-  cardForm: {
-    borderWidth: 1,
-    borderColor: stylesVars.border,
-    borderRadius: apRadii.card,
-    padding: 16,
-    gap: 10,
-    backgroundColor: stylesVars.cardBg,
-  },
-
-  label: {
-    fontFamily: apFontFamily,
-    fontSize: 13,
-    fontWeight: "800",
-    color: stylesVars.text,
-    letterSpacing: 0,
-  },
-
-  input: {
-    borderWidth: 1,
-    borderColor: stylesVars.borderSoft,
-    borderRadius: apRadii.control,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontFamily: apFontFamily,
-    fontSize: 14,
-    color: stylesVars.text,
-    fontWeight: "500",
-    backgroundColor: stylesVars.white,
-    letterSpacing: 0,
-  },
-
   vendorOptionsBox: {
     borderWidth: 1,
     borderColor: stylesVars.border,
@@ -630,140 +467,19 @@ const styles = StyleSheet.create({
     backgroundColor: stylesVars.cardBg,
   },
 
-  vendorOptionTitle: {
-    fontFamily: apFontFamily,
-    fontSize: 14,
-    fontWeight: "800",
-    color: stylesVars.text,
-    letterSpacing: 0,
-  },
-
-  vendorOptionSub: {
-    fontFamily: apFontFamily,
-    fontSize: 12,
-    lineHeight: 18,
-    fontWeight: "500",
-    color: stylesVars.mutedText,
-    marginTop: 2,
-    letterSpacing: 0,
-  },
-
-  selectedVendorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderWidth: 1,
-    borderColor: stylesVars.border,
-    borderRadius: apRadii.card,
-    padding: 12,
-    backgroundColor: stylesVars.cardBg,
-  },
-
-  selectedVendorInfo: {
-    flex: 1,
-  },
-
-  selectedVendorTitle: {
-    fontFamily: apFontFamily,
-    fontSize: 14,
-    fontWeight: "800",
-    color: stylesVars.text,
-    letterSpacing: 0,
-  },
-
-  selectedVendorSub: {
-    fontFamily: apFontFamily,
-    fontSize: 12,
-    lineHeight: 18,
-    fontWeight: "500",
-    color: stylesVars.mutedText,
-    marginTop: 2,
-    letterSpacing: 0,
-  },
-
-  clearBtn: {
-    minHeight: 40,
-    borderWidth: 1,
-    borderColor: "#D7E3FF",
-    borderRadius: apRadii.control,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: stylesVars.blueSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  clearBtnText: {
-    fontFamily: apFontFamily,
-    fontSize: 13,
-    fontWeight: "800",
-    color: stylesVars.blue,
-    letterSpacing: 0,
-  },
-
-  primaryBtn: {
-    minHeight: 48,
-    backgroundColor: stylesVars.blue,
-    paddingVertical: 12,
-    borderRadius: apRadii.control,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 2,
-  },
-
-  primaryText: {
-    fontFamily: apFontFamily,
-    color: stylesVars.white,
-    fontWeight: "800",
-    fontSize: 14,
-    letterSpacing: 0,
-  },
-
-  disabledBtn: {
-    opacity: 0.6,
-  },
+  selectedVendorRow: { ...ui.card, flexDirection: "row", alignItems: "center", padding: 10 },
 
   pressed: {
     opacity: 0.82,
   },
 
-  loadingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-
-  helper: {
-    fontFamily: apFontFamily,
-    fontSize: 12,
-    lineHeight: 18,
-    color: stylesVars.mutedText,
-    fontWeight: "500",
-    letterSpacing: 0,
-  },
-
-  loadingArea: {
-    padding: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-
   list: {
     padding: 16,
-    paddingTop: 6,
     gap: 12,
     backgroundColor: stylesVars.bg,
   },
 
-  card: {
-    borderWidth: 1,
-    borderColor: stylesVars.border,
-    borderRadius: apRadii.card,
-    padding: 16,
-    gap: 8,
-    backgroundColor: stylesVars.cardBg,
-  },
+  card: { ...ui.card, gap: 8 },
 
   cardNewRed: {
     borderColor: stylesVars.dangerBorder,
@@ -871,23 +587,5 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 8,
     alignItems: "center",
-  },
-
-  emptyTitle: {
-    fontFamily: apFontFamily,
-    fontSize: 16,
-    fontWeight: "800",
-    color: stylesVars.text,
-    letterSpacing: 0,
-  },
-
-  emptyText: {
-    fontFamily: apFontFamily,
-    fontSize: 13,
-    lineHeight: 18,
-    color: stylesVars.mutedText,
-    textAlign: "center",
-    fontWeight: "500",
-    letterSpacing: 0,
   },
 });

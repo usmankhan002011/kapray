@@ -1,5 +1,5 @@
 // app/tailors/components/TailoringOfferCard.tsx
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 type Props = {
@@ -16,14 +16,13 @@ function safeInt(v: any) {
 
 export default function TailoringOfferCard(props: Props) {
   const eligible = Boolean(props.eligible);
+  const [choice, setChoice] = useState<"yes" | "no" | "">("");
 
   // If not eligible → show nothing
   if (!eligible) return null;
 
-  const costPkr = useMemo(() => safeInt(props.costPkr), [props.costPkr]);
-  const turnaroundDays = useMemo(() => safeInt(props.turnaroundDays), [props.turnaroundDays]);
-
-  const [choice, setChoice] = useState<"yes" | "no" | "">("");
+  const costPkr = safeInt(props.costPkr);
+  const turnaroundDays = safeInt(props.turnaroundDays);
 
   return (
     <View style={[styles.wrap, styles.wrapOn]}>

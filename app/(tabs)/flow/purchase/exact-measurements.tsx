@@ -1,3 +1,4 @@
+import { screenColors as stylesVars } from "@/constants/theme";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Image,
@@ -184,23 +185,6 @@ const BRIDAL_SIZE_CHART_CM: Record<StandardSize, BridalSizeProfile> = {
     innerArm: 49,
     ankle: 27,
   },
-};
-
-const stylesVars = {
-  bg: "#F8FAFC",
-  cardBg: "#FFFFFF",
-  border: "#E5E7EB",
-  borderSoft: "#E5E7EB",
-  blue: "#2563EB",
-  blueSoft: "#EEF4FF",
-  text: "#0F172A",
-  subText: "#475569",
-  mutedText: "#64748B",
-  placeholder: "#94A3B8",
-  danger: "#B91C1C",
-  white: "#FFFFFF",
-  green: "#065F46",
-  greenSoft: "#ECFDF5",
 };
 
 function norm(v: unknown) {
@@ -591,36 +575,21 @@ export default function ExactMeasurementsScreen() {
     safeDecode(params.custom_value_4),
   );
 
-  const measures: Record<MeasureKey, string> = {
-    m1,
-    m2,
-    m3,
-    m4,
-    m5,
-    m6,
-    m7,
-    m8,
-    m9,
-    m10,
-    m11,
-    m12,
-    m13,
-    m14,
-    m15,
-    m16,
-    m17,
-  };
+  const measures = useMemo<Record<MeasureKey, string>>(
+    () => ({ m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17 }),
+    [m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17],
+  );
 
   const exactValues = Object.values(measures);
   const exactHasAny = exactValues.some((x) => norm(x).length > 0);
   const invalidCore = exactValues.some((x) => !isValidNumberOrEmpty(x));
 
-  const customRows = [
+  const customRows = useMemo(() => [
     { idx: 1, label: customLabel1, value: customValue1 },
     { idx: 2, label: customLabel2, value: customValue2 },
     { idx: 3, label: customLabel3, value: customValue3 },
     { idx: 4, label: customLabel4, value: customValue4 },
-  ];
+  ], [customLabel1, customValue1, customLabel2, customValue2, customLabel3, customValue3, customLabel4, customValue4]);
 
   const [debouncedMeasures, setDebouncedMeasures] = useState(measures);
 
@@ -1116,19 +1085,18 @@ const MeasureRow = React.memo(function MeasureRow({
   onChange: (v: string) => void;
   placeholder: string;
 }) {
-  const [localValue, setLocalValue] = useState(value);
-
-  useEffect(() => {
-    setLocalValue(value);
-  }, [value]);
+  const [editing, setEditing] = useState<string | null>(null);
 
   return (
     <View style={styles.inputRow}>
       <Text style={styles.inputLabel}>{code}.</Text>
       <TextInput
-        value={localValue}
-        onChangeText={setLocalValue}
-        onBlur={() => onChange(localValue)}
+        value={editing ?? value}
+        onChangeText={setEditing}
+        onBlur={() => {
+          if (editing !== null) onChange(editing);
+          setEditing(null);
+        }}
         placeholder={placeholder}
         placeholderTextColor={stylesVars.placeholder}
         keyboardType="numeric"
@@ -1254,7 +1222,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     alignItems: "center",
     justifyContent: "center",
@@ -1303,7 +1271,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1411,7 +1379,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: stylesVars.white,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1456,7 +1424,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1504,7 +1472,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },

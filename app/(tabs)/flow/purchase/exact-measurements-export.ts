@@ -1,6 +1,6 @@
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import * as FileSystem from "expo-file-system";
+import { File } from "expo-file-system";
 import { Asset } from "expo-asset";
 import { Platform } from "react-native";
 import type { ExactMeasurementSheetRow } from "./exact-measurements-sheet";
@@ -57,9 +57,7 @@ async function getLocalImageDataUri(
       return asset.uri || "";
     }
 
-    const base64 = await FileSystem.readAsStringAsync(uri, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
+    const base64 = await new File(uri).base64();
 
     if (!base64) {
       return asset.uri || uri || "";

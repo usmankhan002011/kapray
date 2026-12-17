@@ -1,10 +1,11 @@
 import type { Tables } from "@/supabase/supabase";
+import { getCurrentUser } from "@/services/auth/auth";
 import { appSupabase } from "@/services/supabase";
 
 type Order = Tables<"orders">;
 type Vendor = Tables<"vendor">;
 
-export type OrderTrackingVendor = Pick<Vendor, "id" | "shop_name" | "name">;
+export type OrderTrackingVendor = Pick<Vendor, "id" | "shop_name">;
 export type TrackedOrderRecord = Pick<
   Order,
   | "id"
@@ -27,8 +28,8 @@ export async function searchOrderVendors(
 ): Promise<OrderTrackingVendor[]> {
   const { data, error } = await appSupabase
     .from("vendor")
-    .select("id,shop_name,name")
-    .or(`shop_name.ilike.%${search}%,name.ilike.%${search}%`)
+    .select("id,shop_name")
+    .ilike("shop_name", "%" + search + "%")
     .order("id", { ascending: true })
     .limit(30);
 
@@ -41,6 +42,10 @@ export async function getTrackedOrders(input: {
   buyerName: string;
   vendorId?: number;
 }): Promise<TrackedOrderRecord[]> {
+  const { data: { user }, error: authError } = await getCurrentUser();
+  if (authError) throw authError;
+  if (!user) throw new Error("Sign in to track your orders.");
+
   let query = appSupabase
     .from("orders")
     .select(
@@ -60,10 +65,11 @@ export async function getTrackedOrders(input: {
       spec_snapshot
     `,
     )
-    .eq("buyer_mobile", input.buyerMobile)
+    .eq("buyer_auth_user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(200);
 
+  if (input.buyerMobile) query = query.eq("buyer_mobile", input.buyerMobile);
   if (input.buyerName) {
     query = query.ilike("buyer_name", `%${input.buyerName}%`);
   }
@@ -84,10 +90,10 @@ export async function getReviewedOrderIds(
   if (!orderIds.length) return [];
 
   const { data, error } = await appSupabase
-    .from("vendor_reviews")
+    .from("my_reviewed_orders")
     .select("order_id")
     .in("order_id", orderIds);
 
   if (error) throw error;
-  return data.map((row) => row.order_id);
+  return data.flatMap((row) => row.order_id == null ? [] : [row.order_id]);
 }

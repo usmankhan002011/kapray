@@ -12,7 +12,7 @@ type NullableValues<T> = T extends object
 
 export type AtomicOrderArgs = NullableValues<FunctionArgs<AtomicOrderFunction>>;
 export type AtomicOrderResult =
-  FunctionResult<AtomicOrderFunction> extends Array<infer Result>
+  FunctionResult<AtomicOrderFunction> extends (infer Result)[]
     ? Result
     : never;
 export type AtomicOrderRpcData = AtomicOrderResult[] | AtomicOrderResult | null;

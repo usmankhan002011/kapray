@@ -1,8 +1,8 @@
 // File: app/orders/index.tsx
 
+import { AppLoading } from "@/components/ui/AppLoading";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Linking,
@@ -19,7 +19,7 @@ import { useRouter } from "expo-router";
 import { useAppSelector } from "@/store/hooks";
 import { getVendorOrders } from "@/services/orders/orderList";
 import {
-  apColors,
+  apColors as stylesVars,
   apFontFamily,
   apRadii,
 } from "@/components/product/addProductStyles";
@@ -491,55 +491,54 @@ export default function OrdersIndexScreen() {
   );
   const vendorFromStore = useAppSelector((s) => (s.vendor as any) ?? {});
 
-  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadedKey, setLoadedKey] = useState("");
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [query, setQuery] = useState("");
   const [exporting, setExporting] = useState<"" | "pdf" | "whatsapp">("");
 
   const [tab, setTab] = useState<OrdersTab>("active");
 
-  const load = useCallback(async () => {
-    try {
-      setLoading(true);
-
-      const vId = vendorIdFromStore != null ? Number(vendorIdFromStore) : null;
-
-      if (!vId) {
-        setRows([]);
-        return;
-      }
-
-      const data = await getVendorOrders(vId, tab);
-
-      const mapped: OrderRow[] = (data ?? []).map((o: any) => ({
-        id: Number(o.id),
-        created_at: String(o.created_at),
-        order_no: o.order_no ?? null,
-        status: String(o.status ?? "placed"),
-        buyer_name: String(o.buyer_name ?? ""),
-        buyer_mobile: String(o.buyer_mobile ?? ""),
-        city: String(o.city ?? ""),
-        product_code_snapshot: String(o.product_code_snapshot ?? ""),
-        title_snapshot: String(o.title_snapshot ?? ""),
-        spec_snapshot: o.spec_snapshot ?? {},
-        subtotal_pkr: o.subtotal_pkr != null ? Number(o.subtotal_pkr) : null,
-        delivery_pkr: o.delivery_pkr != null ? Number(o.delivery_pkr) : null,
-        total_pkr: o.total_pkr != null ? Number(o.total_pkr) : null,
-        currency: String(o.currency ?? "PKR"),
-      }));
-
-      setRows(mapped);
-    } catch (e: any) {
-      console.warn("orders load error:", e?.message ?? e);
-      setRows([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [vendorIdFromStore, tab]);
-
+  const requestKey = String(vendorIdFromStore) + "/" + tab;
+  const loading = Boolean(vendorIdFromStore) && (refreshing || loadedKey !== requestKey);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!vendorIdFromStore) return;
+    let current = true;
+    void getVendorOrders(Number(vendorIdFromStore), tab)
+      .then((data) => {
+        if (!current) return;
+        const mapped: OrderRow[] = (data ?? []).map((o: any) => ({
+          id: Number(o.id),
+          created_at: String(o.created_at),
+          order_no: o.order_no ?? null,
+          status: String(o.status ?? "placed"),
+          buyer_name: String(o.buyer_name ?? ""),
+          buyer_mobile: String(o.buyer_mobile ?? ""),
+          city: String(o.city ?? ""),
+          product_code_snapshot: String(o.product_code_snapshot ?? ""),
+          title_snapshot: String(o.title_snapshot ?? ""),
+          spec_snapshot: o.spec_snapshot ?? {},
+          subtotal_pkr: o.subtotal_pkr != null ? Number(o.subtotal_pkr) : null,
+          delivery_pkr: o.delivery_pkr != null ? Number(o.delivery_pkr) : null,
+          total_pkr: o.total_pkr != null ? Number(o.total_pkr) : null,
+          currency: String(o.currency ?? "PKR"),
+        }));
+
+        setRows(mapped);
+      })
+      .catch((e: unknown) => {
+        if (!current) return;
+        console.warn("orders load error:", (e as Error)?.message ?? e);
+        setRows([]);
+      })
+      .finally(() => {
+        if (!current) return;
+        setLoadedKey(requestKey);
+        setRefreshing(false);
+      });
+    return () => { current = false; };
+  }, [vendorIdFromStore, tab, requestKey, refreshVersion]);
 
   const filtered = useMemo(() => {
     const q = norm(query);
@@ -914,7 +913,10 @@ export default function OrdersIndexScreen() {
 
         <View style={styles.headerActions}>
           <Pressable
-            onPress={load}
+            onPress={() => {
+                setRefreshing(true);
+                setRefreshVersion((v) => v + 1);
+              }}
             disabled={loading || Boolean(exporting)}
             style={({ pressed }) => [
               styles.actionBtn,
@@ -966,8 +968,7 @@ export default function OrdersIndexScreen() {
         </View>
       ) : loading ? (
         <View style={styles.loading}>
-          <ActivityIndicator />
-          <Text style={styles.loadingText}>Loading orders…</Text>
+          <AppLoading label="Loading orders…" />
         </View>
       ) : (
         <FlatList
@@ -988,23 +989,6 @@ export default function OrdersIndexScreen() {
     </SafeAreaView>
   );
 }
-
-const stylesVars = {
-  bg: apColors.bg,
-  cardBg: apColors.card,
-  border: apColors.border,
-  borderSoft: apColors.borderSoft,
-  blue: apColors.blue,
-  blueSoft: apColors.blueSoft,
-  text: apColors.text,
-  subText: apColors.subText,
-  mutedText: apColors.muted,
-  placeholder: "#94A3B8",
-  danger: apColors.danger,
-  dangerSoft: "#FEE2E2",
-  dangerBorder: "#FCA5A5",
-  white: apColors.white,
-};
 
 const styles = StyleSheet.create({
   safe: {
@@ -1064,7 +1048,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 40,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     borderRadius: apRadii.pill,
     paddingVertical: 10,
     alignItems: "center",
@@ -1113,7 +1097,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 36,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     borderRadius: apRadii.pill,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -1143,14 +1127,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-  },
-
-  loadingText: {
-    fontFamily: apFontFamily,
-    fontSize: 13,
-    color: stylesVars.mutedText,
-    fontWeight: "600",
-    letterSpacing: 0,
   },
 
   list: {

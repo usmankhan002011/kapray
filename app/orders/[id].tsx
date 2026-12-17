@@ -23,7 +23,7 @@ import {
 } from "@/services/orders/orderDetails";
 import DyePaletteReferenceButton from "@/components/product/DyePaletteReferenceButton";
 import {
-  apColors,
+  apColors as stylesVars,
   apFontFamily,
   apRadii,
 } from "@/components/product/addProductStyles";
@@ -422,8 +422,12 @@ function PriceRow({
 }
 
 export default function OrderDetailScreen() {
-  const router = useRouter();
   const params = useLocalSearchParams<Params>();
+  return <OrderDetail key={String(params.id ?? "")} params={params} />;
+}
+
+function OrderDetail({ params }: { params: Params }) {
+  const router = useRouter();
 
   const orderId = useMemo(() => String(params.id ?? "").trim(), [params.id]);
   const fromParam = useMemo(
@@ -439,7 +443,7 @@ export default function OrderDetailScreen() {
   );
   const vendorFromStore = useAppSelector((s) => s.vendor as any);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(orderId));
   const [order, setOrder] = useState<OrderRow | null>(null);
 
   const [dispatchOpen, setDispatchOpen] = useState(false);
@@ -448,91 +452,72 @@ export default function OrderDetailScreen() {
   const [saving, setSaving] = useState(false);
   const [measurementsOpen, setMeasurementsOpen] = useState(false);
 
-  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewLoading, setReviewLoading] = useState(Boolean(orderId));
   const [hasReviewed, setHasReviewed] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!orderId) {
-      setOrder(null);
-      setLoading(false);
-      return;
-    }
+  const load = useCallback(() => {
+    if (!orderId) return;
+    return getOrderDetails(Number(orderId))
+      .then((o: any) => {
+        setOrder({
+          id: Number(o.id),
+          vendor_id: Number(o.vendor_id ?? 0),
+          vendor: o.vendor ?? null,
 
-    try {
-      setLoading(true);
+          created_at: String(o.created_at),
+          order_no: o.order_no ?? null,
+          status: String(o.status ?? "placed"),
 
-      const o: any = await getOrderDetails(Number(orderId));
+          buyer_name: String(o.buyer_name ?? ""),
+          buyer_mobile: String(o.buyer_mobile ?? ""),
+          buyer_email: o.buyer_email ? String(o.buyer_email) : null,
 
-      setOrder({
-        id: Number(o.id),
-        vendor_id: Number(o.vendor_id ?? 0),
-        vendor: o.vendor ?? null,
+          delivery_address: String(o.delivery_address ?? ""),
+          city: String(o.city ?? ""),
+          notes: o.notes ? String(o.notes) : null,
 
-        created_at: String(o.created_at),
-        order_no: o.order_no ?? null,
-        status: String(o.status ?? "placed"),
+          product_code_snapshot: String(o.product_code_snapshot ?? ""),
+          title_snapshot: String(o.title_snapshot ?? ""),
 
-        buyer_name: String(o.buyer_name ?? ""),
-        buyer_mobile: String(o.buyer_mobile ?? ""),
-        buyer_email: o.buyer_email ? String(o.buyer_email) : null,
+          spec_snapshot: o.spec_snapshot ?? {},
+          media_snapshot: o.media_snapshot ?? {},
+          price_snapshot: o.price_snapshot ?? {},
 
-        delivery_address: String(o.delivery_address ?? ""),
-        city: String(o.city ?? ""),
-        notes: o.notes ? String(o.notes) : null,
+          currency: String(o.currency ?? "PKR"),
+          subtotal_pkr: o.subtotal_pkr != null ? Number(o.subtotal_pkr) : null,
+          delivery_pkr: o.delivery_pkr != null ? Number(o.delivery_pkr) : null,
+          discount_pkr: o.discount_pkr != null ? Number(o.discount_pkr) : null,
+          total_pkr: o.total_pkr != null ? Number(o.total_pkr) : null,
 
-        product_code_snapshot: String(o.product_code_snapshot ?? ""),
-        title_snapshot: String(o.title_snapshot ?? ""),
+          size_mode: String(o.size_mode ?? "standard"),
+          selected_size: o.selected_size ? String(o.selected_size) : null,
+          exact_measurements: o.exact_measurements ?? {},
 
-        spec_snapshot: o.spec_snapshot ?? {},
-        media_snapshot: o.media_snapshot ?? {},
-        price_snapshot: o.price_snapshot ?? {},
+          courier_name: o.courier_name ? String(o.courier_name) : null,
+          tracking_number: o.tracking_number ? String(o.tracking_number) : null,
+        });
 
-        currency: String(o.currency ?? "PKR"),
-        subtotal_pkr: o.subtotal_pkr != null ? Number(o.subtotal_pkr) : null,
-        delivery_pkr: o.delivery_pkr != null ? Number(o.delivery_pkr) : null,
-        discount_pkr: o.discount_pkr != null ? Number(o.discount_pkr) : null,
-        total_pkr: o.total_pkr != null ? Number(o.total_pkr) : null,
-
-        size_mode: String(o.size_mode ?? "standard"),
-        selected_size: o.selected_size ? String(o.selected_size) : null,
-        exact_measurements: o.exact_measurements ?? {},
-
-        courier_name: o.courier_name ? String(o.courier_name) : null,
-        tracking_number: o.tracking_number ? String(o.tracking_number) : null,
-      });
-
-      setCourierName(o.courier_name ? String(o.courier_name) : "");
-      setTrackingNumber(o.tracking_number ? String(o.tracking_number) : "");
-    } catch (e: any) {
-      console.warn("order detail error:", e?.message ?? e);
-      setOrder(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [orderId]);
-
-  const loadReviewState = useCallback(async () => {
-    if (!orderId) {
-      setHasReviewed(false);
-      return;
-    }
-
-    try {
-      setReviewLoading(true);
-
-      setHasReviewed(await hasCurrentBuyerReviewedOrder(Number(orderId)));
-    } catch (e: any) {
-      console.warn("review state load error:", e?.message ?? e);
-      setHasReviewed(false);
-    } finally {
-      setReviewLoading(false);
-    }
+        setCourierName(o.courier_name ? String(o.courier_name) : "");
+        setTrackingNumber(o.tracking_number ? String(o.tracking_number) : "");
+      })
+      .catch((e) => {
+        console.warn("order detail error:", e?.message ?? e);
+        setOrder(null);
+      })
+      .finally(() => setLoading(false));
   }, [orderId]);
 
   useEffect(() => {
-    load();
-    loadReviewState();
-  }, [load, loadReviewState]);
+    if (!orderId) return;
+    void load();
+    void hasCurrentBuyerReviewedOrder(Number(orderId))
+      .then(setHasReviewed)
+      .catch((e) => {
+        console.warn("review state load error:", e?.message ?? e);
+        setHasReviewed(false);
+      })
+      .finally(() => setReviewLoading(false));
+  }, [load, orderId]);
 
   const isBuyerTrackView = useMemo(() => {
     return (
@@ -553,14 +538,6 @@ export default function OrderDetailScreen() {
     if (isBuyerTrackView) return false;
     return isVendorView;
   }, [isBuyerTrackView, isVendorView]);
-
-  const canReview = useMemo(() => {
-    if (!order) return false;
-
-    const isDelivered = norm(order.status) === "delivered";
-
-    return isBuyerTrackView && isDelivered && !hasReviewed;
-  }, [order, isBuyerTrackView, hasReviewed]);
 
   const backTarget = useMemo(() => {
     if (fromParam === "track" || fromParam === "buyer-track")
@@ -718,7 +695,7 @@ export default function OrderDetailScreen() {
   const customDimensions = useMemo(() => {
     const raw = spec?.custom_dimensions;
     if (!Array.isArray(raw))
-      return [] as Array<{ label: string; value: string }>;
+      return [] as { label: string; value: string }[];
 
     return raw
       .map((row: any) => ({
@@ -1190,6 +1167,7 @@ export default function OrderDetailScreen() {
         await updateOrderStatus(order.id, payload);
 
         setDispatchOpen(false);
+        setLoading(true);
         await load();
       } catch (e: any) {
         console.warn("status update error:", e?.message ?? e);
@@ -1766,7 +1744,7 @@ export default function OrderDetailScreen() {
             title="Exact Measurements"
             rows={measurementRows}
             inferredSize={selectedUnstitchedSize || order.selected_size || ""}
-            unit="cm"
+            unit={spec?.measurement_unit === "in" ? "in" : "cm"}
             fabricLengthM={selectedFabricLengthM ?? undefined}
             fabricCostPkr={fabricCostPkr ?? undefined}
             showGuideImage
@@ -1839,24 +1817,6 @@ export default function OrderDetailScreen() {
   );
 }
 
-const stylesVars = {
-  bg: apColors.bg,
-  cardBg: apColors.card,
-  border: apColors.border,
-  borderSoft: apColors.borderSoft,
-  blue: apColors.blue,
-  blueSoft: apColors.blueSoft,
-  text: apColors.text,
-  mutedText: apColors.muted,
-  placeholder: "#94A3B8",
-  danger: apColors.danger,
-  dangerSoft: "#FEE2E2",
-  dangerBorder: "#FCA5A5",
-  success: apColors.success,
-  successSoft: apColors.successSoft,
-  white: apColors.white,
-};
-
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
@@ -1888,7 +1848,7 @@ const styles = StyleSheet.create({
     borderRadius: apRadii.pill,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2191,7 +2151,7 @@ const styles = StyleSheet.create({
     borderRadius: apRadii.control,
     backgroundColor: stylesVars.white,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2303,7 +2263,7 @@ const styles = StyleSheet.create({
     borderColor: stylesVars.borderSoft,
     borderRadius: apRadii.card,
     padding: 12,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: stylesVars.bg,
     gap: 6,
   },
 
@@ -2329,7 +2289,7 @@ const styles = StyleSheet.create({
     borderColor: stylesVars.borderSoft,
     borderRadius: apRadii.card,
     padding: 12,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: stylesVars.bg,
     gap: 4,
   },
 
@@ -2424,7 +2384,7 @@ const styles = StyleSheet.create({
   secondaryBtn: {
     minHeight: 48,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     paddingVertical: 12,
     borderRadius: apRadii.control,
     alignItems: "center",

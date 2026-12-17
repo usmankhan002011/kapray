@@ -16,14 +16,7 @@ export type PurchaseProductDetailsRecord = PurchaseProductRecord & {
   vendor: Pick<
     Vendor,
     | "id"
-    | "name"
     | "shop_name"
-    | "address"
-    | "mobile"
-    | "landline"
-    | "email"
-    | "location"
-    | "location_url"
     | "profile_image_path"
     | "banner_path"
     | "status"
@@ -80,14 +73,7 @@ export function getPurchaseProductDetails(
       media,
       vendor:vendor_id (
         id,
-        name,
         shop_name,
-        address,
-        mobile,
-        landline,
-        email,
-        location,
-        location_url,
         profile_image_path,
         banner_path,
         status,

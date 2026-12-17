@@ -6,12 +6,13 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type TextInputInstance,
   View,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
-  apColors,
+  apColors as stylesVars,
   apFontFamily,
   apRadii,
 } from "@/components/product/addProductStyles";
@@ -44,24 +45,6 @@ const DYE_SPLIT_TOLERANCE_M = 0.01;
 const FABRIC_STOCK_EPSILON_M = 0.05;
 const SIZE_SELECT_NAV_DELAY_MS = 120;
 const UNSTITCHED_SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
-
-const stylesVars = {
-  bg: apColors.bg,
-  cardBg: apColors.card,
-  border: apColors.border,
-  borderSoft: apColors.borderSoft,
-  blue: apColors.blue,
-  blueSoft: apColors.blueSoft,
-  text: apColors.text,
-  subText: apColors.subText,
-  mutedText: apColors.muted,
-  placeholder: "#94A3B8",
-  danger: apColors.danger,
-  warning: apColors.warning,
-  white: apColors.white,
-  green: apColors.success,
-  greenSoft: apColors.successSoft,
-};
 
 function norm(v: unknown) {
   return v == null ? "" : String(v).trim();
@@ -288,7 +271,7 @@ export default function SizeScreen() {
   );
 
   const dyePaletteColumns = useMemo(() => {
-    const columns: Array<typeof dyePalette> = [];
+    const columns: typeof dyePalette[] = [];
     dyePalette.forEach((shade) => {
       const index = getShadeColumnIndex(shade.id);
       if (!columns[index]) columns[index] = [];
@@ -369,7 +352,7 @@ export default function SizeScreen() {
     );
     return existing > 0 ? String(existing) : "";
   });
-  const fabricLengthInputRef = useRef<TextInput>(null);
+  const fabricLengthInputRef = useRef<TextInputInstance>(null);
 
   useEffect(() => {
     if (!isFabricByMeterPurchase) return;
@@ -1704,7 +1687,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     borderRadius: apRadii.pill,
     backgroundColor: stylesVars.blueSoft,
     alignItems: "center",
@@ -1757,7 +1740,7 @@ const styles = StyleSheet.create({
     height: 34,
     borderRadius: apRadii.pill,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     alignItems: "center",
     justifyContent: "center",
@@ -1805,7 +1788,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: apRadii.pill,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     alignItems: "center",
     justifyContent: "center",
@@ -1841,7 +1824,7 @@ const styles = StyleSheet.create({
   costCard: {
     marginTop: 4,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     borderRadius: apRadii.card,
     padding: 12,
     backgroundColor: stylesVars.blueSoft,
@@ -1870,7 +1853,7 @@ const styles = StyleSheet.create({
     borderColor: stylesVars.border,
     borderRadius: apRadii.card,
     padding: 12,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: stylesVars.bg,
     gap: 10,
   },
 
@@ -1998,7 +1981,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     borderRadius: 12,
     paddingHorizontal: 10,
     backgroundColor: stylesVars.white,
@@ -2098,7 +2081,7 @@ const styles = StyleSheet.create({
     borderRadius: apRadii.control,
     backgroundColor: stylesVars.white,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2239,7 +2222,7 @@ const styles = StyleSheet.create({
     borderRadius: apRadii.pill,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },

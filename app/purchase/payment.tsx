@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import { uuid } from "expo";
 import {
   Alert,
   Image,
@@ -18,7 +19,7 @@ import { getPaymentProduct } from "@/services/purchase/purchaseProducts";
 import { decodeDeliveryPolicyParam } from "@/utils/kapray/deliveryPolicy";
 import DyePaletteReferenceButton from "@/components/product/DyePaletteReferenceButton";
 import {
-  apColors,
+  apColors as stylesVars,
   apFontFamily,
   apRadii,
 } from "@/components/product/addProductStyles";
@@ -65,6 +66,7 @@ type Params = {
   vendorAddress?: string;
 
   mode?: string;
+  unit?: string;
   selectedSize?: string;
   selected_unstitched_size?: string;
 
@@ -171,7 +173,7 @@ type DyeSplit = {
 
 const norm = (v: unknown) => (v == null ? "" : String(v).trim());
 
-function firstNonEmpty(...vals: Array<unknown>) {
+function firstNonEmpty(...vals: unknown[]) {
   for (const v of vals) {
     const s = norm(v);
     if (s) return s;
@@ -440,6 +442,8 @@ export default function PaymentScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<Params>();
   const [submitting, setSubmitting] = useState(false);
+  const [requestId] = useState(() => uuid.v4());
+  const inFlight = useRef(false);
   const [measurementsOpen, setMeasurementsOpen] = useState(false);
 
   const data = useMemo(() => {
@@ -882,7 +886,8 @@ export default function PaymentScreen() {
   }, [data.customDimensions, data.measurements]);
 
   const onDummyPay = async () => {
-    if (submitting) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
 
     try {
       setSubmitting(true);
@@ -898,11 +903,19 @@ export default function PaymentScreen() {
       });
 
       const productId = Number(pRow.id);
-      const vendorId = Number(pRow.vendor_id);
       const productCode = String(pRow.product_code ?? data.productCode ?? "");
       const title = String(pRow.title ?? data.productName ?? "Product");
 
       const buyerAuthUserId = await getCurrentBuyerId();
+      if (!buyerAuthUserId) {
+        Alert.alert("Sign in to place an order", "Your order will be linked to your buyer account.", [
+          { text: "Cancel", style: "cancel" },
+          { text: "Sign in", onPress: () => router.push({
+            pathname: "/(auth)/buyer/signin", params: { redirectTo: "checkout" },
+          }) },
+        ]);
+        return;
+      }
 
       const exactMap: Record<string, string> = {};
       for (const [k, v] of data.exactPairs) exactMap[k] = v;
@@ -912,167 +925,30 @@ export default function PaymentScreen() {
           ? String(data.selectedVariantId).split("::")[0].trim()
           : "";
 
-      const specSnapshot =
-        pRow.spec && typeof pRow.spec === "object"
-          ? { ...(pRow.spec as any) }
-          : {};
-
-      if (data.productCategory) {
-        (specSnapshot as any).product_category = data.productCategory;
-      }
-
-      if (data.madeOnOrder) {
-        (specSnapshot as any).made_on_order = true;
-        (specSnapshot as any).variant_mode = "made_order_variants";
-        (specSnapshot as any).selected_variant_made_on_order = true;
-      }
-
-      if (data.selectedUnstitchedSize) {
-        (specSnapshot as any).selected_unstitched_size =
-          data.selectedUnstitchedSize;
-      }
-
-      if (data.selectedFabricLengthM > 0) {
-        (specSnapshot as any).selected_fabric_length_m =
-          data.selectedFabricLengthM;
-      }
-
-      if (data.fabricCostPkr > 0) {
-        (specSnapshot as any).fabric_cost_pkr = data.fabricCostPkr;
-      }
-
-      if (data.customDimensions.length) {
-        (specSnapshot as any).custom_dimensions = data.customDimensions;
-      }
-
-      if (
-        data.selectedVariantId ||
-        data.selectedVariantTitle ||
-        data.selectedVariantSize ||
-        data.selectedVariantColor ||
-        data.selectedVariantImagePath
-      ) {
-        (specSnapshot as any).selected_variant_id =
-          selectedVariantIdForRpc || "";
-        (specSnapshot as any).selected_variant_title =
-          data.selectedVariantTitle || "";
-        (specSnapshot as any).selected_variant_size =
-          data.selectedVariantSize || "";
-        (specSnapshot as any).selected_variant_color =
-          data.selectedVariantColor || "";
-        (specSnapshot as any).selected_variant_price_pkr =
-          data.selectedVariantPricePkr || 0;
-        (specSnapshot as any).selected_variant_image_path =
-          data.selectedVariantImagePath || "";
-        if (data.selectedVariantMode) {
-          (specSnapshot as any).selected_variant_mode =
-            data.selectedVariantMode;
-        }
-        (specSnapshot as any).selected_variant_label =
-          data.selectedVariantLabel;
-        if (data.madeOnOrder) {
-          (specSnapshot as any).selected_variant_made_on_order = true;
-          (specSnapshot as any).selected_variant_mode = "made_order_variants";
-        }
-      }
-
-      if (data.dyeingSelected) {
-        (specSnapshot as any).dye_shade_id = data.dyeShadeId || "";
-        (specSnapshot as any).dye_hex = data.dyeHex || "";
-        (specSnapshot as any).dye_label = data.dyeLabel || "";
-        (specSnapshot as any).dyeing_cost_pkr = data.dyeCostPkr;
-        (specSnapshot as any).dyeing_cost_total_pkr = data.dyeCostPkr;
-        if (data.dyeingSplits.length) {
-          (specSnapshot as any).dyeing_splits = data.dyeingSplits;
-          (specSnapshot as any).dyeing_split_total_m =
-            Math.round(
-              data.dyeingSplits.reduce(
-                (sum, row) => sum + row.length_m,
-                0,
-              ) * 100,
-            ) / 100;
-        }
-        if (data.productCategory === "unstitched_dyeing") {
-          (specSnapshot as any).dyeing_pricing_unit = "per_meter";
-        }
-      }
-
-      if (data.tailoringSelected) {
-        (specSnapshot as any).tailoring_enabled = true;
-        (specSnapshot as any).tailoring_selected = true;
-        (specSnapshot as any).tailoring_style_label =
-          data.tailoringStyleLabel;
-        (specSnapshot as any).tailoring_cost_pkr = data.tailoringCostPkr;
-        (specSnapshot as any).tailoring_turnaround_days =
-          data.tailoringTurnaroundDays;
-
-        if (data.selectedTailoringStyleId) {
-          (specSnapshot as any).selected_tailoring_style_id =
-            data.selectedTailoringStyleId;
-        }
-
-        if (data.selectedTailoringStyleTitle) {
-          (specSnapshot as any).selected_tailoring_style_title =
-            data.selectedTailoringStyleTitle;
-        }
-
-        if (data.selectedTailoringStyleImage) {
-          (specSnapshot as any).selected_tailoring_style_image =
-            data.selectedTailoringStyleImage;
-        }
-
-        if (data.selectedNeckVariation) {
-          (specSnapshot as any).selected_neck_variation =
-            data.selectedNeckVariation;
-        }
-
-        if (data.selectedSleeveVariation) {
-          (specSnapshot as any).selected_sleeve_variation =
-            data.selectedSleeveVariation;
-        }
-
-        if (data.selectedTrouserVariation) {
-          (specSnapshot as any).selected_trouser_variation =
-            data.selectedTrouserVariation;
-        }
-
-        if (data.customTailoringNote) {
-          (specSnapshot as any).custom_tailoring_note =
-            data.customTailoringNote;
-        }
-
-        if (data.tailoringStyleExtraCostPkr > 0) {
-          (specSnapshot as any).tailoring_style_extra_cost_pkr =
-            data.tailoringStyleExtraCostPkr;
-        }
-
-        if (data.selectedTailoringStyleSnapshot) {
-          (specSnapshot as any).selected_tailoring_style_snapshot =
-            {
-              ...data.selectedTailoringStyleSnapshot,
-              styleLabel: data.tailoringStyleLabel,
-            };
-        }
-      }
-
-      (specSnapshot as any).destination_type = data.destinationType || "inland";
-      (specSnapshot as any).export_region = data.exportRegion || "";
-      (specSnapshot as any).postal_code = data.postalCode || "";
-      (specSnapshot as any).country = data.country || "";
-      (specSnapshot as any).delivery_weight_kg = data.weightKg || 0;
-      (specSnapshot as any).delivery_policy = data.deliveryPolicy;
-      (specSnapshot as any).delivery_pricing_source =
-        data.deliveryPricingSource;
-      (specSnapshot as any).delivery_pricing_label =
-        data.deliveryPricingLabel;
-      (specSnapshot as any).delivery_amount_pkr = data.deliveryCostPkr || 0;
-      if (data.selectedFabricLengthM > 0) {
-        (specSnapshot as any).delivery_charge_basis = "per_meter";
-      }
-      if (data.weightPerMeterKg > 0) {
-        (specSnapshot as any).weight_per_meter_kg = data.weightPerMeterKg;
-        (specSnapshot as any).shipping_weight_mode = "per_meter";
-      }
+      // Only send buyer selections. The RPC reads the locked product for
+      // pricing, inventory and snapshots. Retries reuse the same request ID.
+      const specSnapshot = {
+        checkout_request_id: requestId,
+        selected_fabric_length_m: data.selectedFabricLengthM || null,
+        measurement_unit: params.unit === "in" ? "in" : "cm",
+        custom_dimensions: data.customDimensions,
+        dyeing_selected: data.dyeingSelected,
+        dye_shade_id: data.dyeShadeId,
+        dye_hex: data.dyeHex,
+        dye_label: data.dyeLabel,
+        dyeing_splits: data.dyeingSplits.map(({ length_m, dye_shade_id, dye_hex, dye_label }) =>
+          ({ length_m, dye_shade_id, dye_hex, dye_label })),
+        tailoring_selected: data.tailoringSelected,
+        selected_tailoring_style_id: data.selectedTailoringStyleId,
+        selected_neck_variation: data.selectedNeckVariation,
+        selected_sleeve_variation: data.selectedSleeveVariation,
+        selected_trouser_variation: data.selectedTrouserVariation,
+        custom_tailoring_note: data.customTailoringNote,
+        destination_type: data.destinationType || "inland",
+        export_region: data.exportRegion,
+        postal_code: data.postalCode,
+        country: data.country,
+      };
 
       const rpcData = await createAtomicPurchaseOrder({
         p_product_id: productId,
@@ -1088,8 +964,8 @@ export default function PaymentScreen() {
         p_product_code_snapshot: productCode,
         p_title_snapshot: title,
         p_spec_snapshot: specSnapshot,
-        p_price_snapshot: pRow.price ?? {},
-        p_media_snapshot: pRow.media ?? {},
+        p_price_snapshot: {},
+        p_media_snapshot: {},
         p_currency: data.currency,
         p_subtotal_pkr:
           data.subtotalBeforeDeliveryPkr || data.totalPkrSafe || null,
@@ -1128,6 +1004,7 @@ export default function PaymentScreen() {
       console.warn("order create failed:", e?.message ?? e);
       Alert.alert("Order failed", e?.message ?? "Could not create order.");
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   };
@@ -1642,7 +1519,7 @@ export default function PaymentScreen() {
           title="Exact Measurements"
           rows={measurementRows}
           inferredSize={data.selectedUnstitchedSize || data.selectedSize}
-          unit="cm"
+          unit={params.unit === "in" ? "in" : "cm"}
           fabricLengthM={data.selectedFabricLengthM}
           fabricCostPkr={data.fabricCostPkr}
           showGuideImage
@@ -1651,18 +1528,6 @@ export default function PaymentScreen() {
     </SafeAreaView>
   );
 }
-
-const stylesVars = {
-  bg: apColors.bg,
-  cardBg: apColors.card,
-  border: apColors.border,
-  borderSoft: apColors.borderSoft,
-  blue: apColors.blue,
-  blueSoft: apColors.blueSoft,
-  text: apColors.text,
-  mutedText: apColors.muted,
-  white: apColors.white,
-};
 
 const styles = StyleSheet.create({
   safe: {
@@ -1935,7 +1800,7 @@ const styles = StyleSheet.create({
     borderRadius: apRadii.control,
     backgroundColor: stylesVars.white,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2011,7 +1876,7 @@ const styles = StyleSheet.create({
     borderColor: stylesVars.borderSoft,
     borderRadius: apRadii.card,
     padding: 12,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: stylesVars.bg,
     gap: 6,
   },
 
@@ -2037,7 +1902,7 @@ const styles = StyleSheet.create({
     borderColor: stylesVars.borderSoft,
     borderRadius: apRadii.card,
     padding: 12,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: stylesVars.bg,
     gap: 4,
   },
 
@@ -2137,7 +2002,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
   },
 
   backText: {

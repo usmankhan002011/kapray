@@ -37,13 +37,13 @@ describe("order details service", () => {
       error: null,
     });
     const query = createQueryMock({
-      list: { data: [{ id: 99 }], error: null },
+      list: { data: [{ order_id: 12 }], error: null },
     });
-    registerTableQuery("vendor_reviews", query);
+    registerTableQuery("my_reviewed_orders", query);
 
     await expect(hasCurrentBuyerReviewedOrder(12)).resolves.toBe(true);
     expect(query.eq).toHaveBeenCalledWith("order_id", 12);
-    expect(query.eq).toHaveBeenCalledWith("buyer_user_id", "buyer-1");
+    expect(query.select).toHaveBeenCalledWith("order_id");
     expect(query.limit).toHaveBeenCalledWith(1);
   });
 

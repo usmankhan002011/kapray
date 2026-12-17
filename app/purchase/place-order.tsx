@@ -17,7 +17,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import {
-  apColors,
+  apColors as stylesVars,
   apFontFamily,
   apRadii,
 } from "@/components/product/addProductStyles";
@@ -280,7 +280,7 @@ function isBlankOrAutoCountry(value: unknown) {
   return autoCountries.includes(country) || autoRegionKeys.includes(country);
 }
 
-function firstNonEmpty(...vals: Array<unknown>) {
+function firstNonEmpty(...vals: unknown[]) {
   for (const v of vals) {
     const s = norm(v);
     if (s) return s;
@@ -1047,39 +1047,36 @@ export default function PlaceOrderScreen() {
     return [...standardRows, ...customRows];
   }, [base.customDimensions, base.measurements]);
 
-  const [loadingProduct, setLoadingProduct] = useState(false);
-  const [fetchedProduct, setFetchedProduct] = useState<ProductRow | null>(null);
-
-  const loadProductIfNeeded = useCallback(async () => {
-    const shouldFetch =
-      (!!base.productId || !!base.productCode) &&
-      (!base.productName || !base.imageUrl);
-
-    if (!shouldFetch) return;
-
-    try {
-      setLoadingProduct(true);
-
-      const numericProductId = Number(base.productId);
-      const product = await getPurchaseProductDetails({
-        productId: Number.isFinite(numericProductId)
-          ? numericProductId
-          : undefined,
-        productCode: Number.isFinite(numericProductId)
-          ? undefined
-          : base.productCode,
-      });
-      setFetchedProduct(product as any);
-    } catch {
-      // Keep the existing product details when the optional lookup fails.
-    } finally {
-      setLoadingProduct(false);
-    }
-  }, [base.productId, base.productCode, base.productName, base.imageUrl]);
+  const lookupKey =
+    (base.productId || base.productCode) && (!base.productName || !base.imageUrl)
+      ? JSON.stringify([base.productId, base.productCode])
+      : "";
+  const [lookup, setLookup] = useState<{
+    key: string;
+    product: ProductRow | null;
+  } | null>(null);
+  const loadingProduct = Boolean(lookupKey && lookup?.key !== lookupKey);
+  const fetchedProduct = lookup?.key === lookupKey ? lookup.product : null;
 
   useEffect(() => {
-    loadProductIfNeeded();
-  }, [loadProductIfNeeded]);
+    if (!lookupKey) return;
+    let current = true;
+    const id = Number(base.productId);
+    const byId = Boolean(base.productId) && Number.isFinite(id) && id > 0;
+    void getPurchaseProductDetails({
+      productId: byId ? id : undefined,
+      productCode: byId ? undefined : base.productCode,
+    }).then(
+      (product) => {
+        if (current) setLookup({ key: lookupKey, product: product as ProductRow | null });
+      },
+      () => {
+        // The route still supplies usable details if the lookup fails.
+        if (current) setLookup({ key: lookupKey, product: null });
+      },
+    );
+    return () => { current = false; };
+  }, [lookupKey, base.productId, base.productCode]);
 
   const resolved = useMemo(() => {
     const fp = fetchedProduct;
@@ -1099,18 +1096,15 @@ export default function PlaceOrderScreen() {
         vendor?.shop_name,
         vendor?.owner_name,
         vJoin?.shop_name,
-        vJoin?.name,
       ) || "Vendor";
 
     const vendorMobile = firstNonEmpty(
       params.vendorMobile,
       vendor?.mobile,
-      vJoin?.mobile,
     );
     const vendorAddress = firstNonEmpty(
       params.vendorAddress,
       vendor?.address,
-      vJoin?.address,
     );
 
     const exportsEnabled = Boolean(
@@ -1225,9 +1219,9 @@ export default function PlaceOrderScreen() {
   const [buyerName, setBuyerName] = useState("");
   const [buyerMobile, setBuyerMobile] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [city, setCity] = useState("");
+  const [enteredCity, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
-  const [country, setCountry] = useState("Pakistan");
+  const [enteredCountry, setCountry] = useState("");
   const [notes, setNotes] = useState("");
   const [savedAddressLoaded, setSavedAddressLoaded] = useState(false);
   const [hasSavedCheckoutAddress, setHasSavedCheckoutAddress] = useState(false);
@@ -1286,36 +1280,14 @@ export default function PlaceOrderScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    if (destinationType !== "inland") return;
-    if (country !== "Pakistan") setCountry("Pakistan");
-  }, [destinationType, country]);
-
-  useEffect(() => {
-    if (destinationType !== "export") return;
-
-    const autoCountry = countryForExportRegion(exportRegion);
-    if (autoCountry) {
-      if (country !== autoCountry) setCountry(autoCountry);
-      return;
-    }
-
-    if (!exportRegion.trim()) {
-      if (country === "Pakistan") setCountry("");
-      return;
-    }
-
-    if (exportRegionNeedsCountry(exportRegion) && isBlankOrAutoCountry(country)) {
-      if (country) setCountry("");
-    }
-  }, [destinationType, exportRegion, country]);
-
-  useEffect(() => {
-    if (destinationType !== "inland") return;
-    if (city.trim()) return;
-    const inferred = inferCityFromAddress(deliveryAddress);
-    if (inferred) setCity(inferred);
-  }, [deliveryAddress, destinationType, city]);
+  const city =
+    destinationType === "inland" && !enteredCity.trim()
+      ? inferCityFromAddress(deliveryAddress) || ""
+      : enteredCity;
+  const country =
+    destinationType === "inland"
+      ? "Pakistan"
+      : countryForExportRegion(exportRegion) || enteredCountry;
 
   const onSelectExportRegion = useCallback((region: string) => {
     setExportRegion(region);
@@ -1566,6 +1538,7 @@ export default function PlaceOrderScreen() {
         selected_unstitched_size: base.selectedUnstitchedSize
           ? encodeURIComponent(base.selectedUnstitchedSize)
           : "",
+        unit: params.unit === "in" ? "in" : "cm",
         ...base.measurements,
 
         custom_label_1: base.customDimensions[0]?.label
@@ -2361,22 +2334,6 @@ export default function PlaceOrderScreen() {
   );
 }
 
-const stylesVars = {
-  bg: apColors.bg,
-  cardBg: apColors.card,
-  border: apColors.border,
-  borderSoft: apColors.borderSoft,
-  blue: apColors.blue,
-  blueSoft: apColors.blueSoft,
-  text: apColors.text,
-  mutedText: apColors.muted,
-  danger: apColors.danger,
-  placeholder: "#94A3B8",
-  white: apColors.white,
-  greenSoft: apColors.successSoft,
-  greenText: apColors.success,
-};
-
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
@@ -2807,7 +2764,7 @@ const styles = StyleSheet.create({
 
   choicePill: {
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     paddingVertical: 9,
     paddingHorizontal: 12,
     borderRadius: apRadii.pill,
@@ -2869,7 +2826,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: stylesVars.white,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
   },
 
   clearSavedAddressText: {
@@ -2957,7 +2914,7 @@ const styles = StyleSheet.create({
     borderRadius: apRadii.control,
     backgroundColor: stylesVars.white,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2980,7 +2937,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
   },
 
   backText: {

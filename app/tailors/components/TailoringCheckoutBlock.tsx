@@ -1,5 +1,5 @@
 // app/tailors/components/TailoringCheckoutBlock.tsx
-import React, { useMemo } from "react";
+import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 type StitchingChoice = "yes" | "no" | "";
@@ -45,8 +45,8 @@ export default function TailoringCheckoutBlock(props: Props) {
   // ✅ Rule: if not eligible, hide everything (no extra lines in parent screens)
   if (!eligible) return null;
 
-  const cost = useMemo(() => clampPkr(props.costPkr), [props.costPkr]);
-  const days = useMemo(() => clampDays(props.turnaroundDays), [props.turnaroundDays]);
+  const cost = clampPkr(props.costPkr);
+  const days = clampDays(props.turnaroundDays);
   const value: StitchingChoice = props.value ?? "";
 
   return (

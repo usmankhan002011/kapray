@@ -37,7 +37,7 @@ export type OrderDetailsRecord = Pick<
   | "courier_name"
   | "tracking_number"
 > & {
-  vendor: Pick<Vendor, "id" | "name" | "shop_name"> | null;
+  vendor: Pick<Vendor, "id" | "shop_name"> | null;
 };
 
 export type OrderStatusUpdate = Pick<
@@ -56,7 +56,6 @@ export async function getOrderDetails(
       vendor_id,
       vendor:vendor_id (
         id,
-        name,
         shop_name
       ),
       created_at,
@@ -102,10 +101,9 @@ export async function hasCurrentBuyerReviewedOrder(
   if (!user) return false;
 
   const { data, error } = await appSupabase
-    .from("vendor_reviews")
-    .select("id")
+    .from("my_reviewed_orders")
+    .select("order_id")
     .eq("order_id", orderId)
-    .eq("buyer_user_id", user.id)
     .limit(1);
 
   if (error) throw error;
@@ -119,7 +117,9 @@ export async function updateOrderStatus(
   const { error } = await appSupabase
     .from("orders")
     .update(update)
-    .eq("id", orderId);
+    .eq("id", orderId)
+    .select("id")
+    .single();
 
   if (error) throw error;
 }
