@@ -13,6 +13,12 @@ expo-env.d.ts
 .kotlin/
 *.orig.*
 *.jks
+*.keystore
+!android/app/debug.keystore
+*.pfx
+*.dpapi
+credentials.json
+/artifacts/
 *.p8
 *.p12
 *.key
@@ -44,3 +50,9 @@ app-example
 
 supabaseSecrets.ts
 .env
+.env.*
+!.env.example
+
+# Local database exports and copies of vendor uploads
+/utils/supabase/backups/
+/storage-migration/

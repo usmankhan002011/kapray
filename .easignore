@@ -21,6 +21,23 @@ yarn-error.*
 *.tsbuildinfo
 
 # Env / private files
+**/supabaseSecrets.ts
+*.jks
+*.keystore
+!android/app/debug.keystore
+*.pfx
+*.p12
+*.p8
+*.dpapi
+*.mobileprovision
+credentials.json
+/ios/
+/android/.gradle/
+/android/.cxx/
+/android/app/.cxx/
+/android/local.properties
+*.pptx
+*.inspect.ndjson
 .env*
 .env.local
 .env.development
@@ -55,3 +72,9 @@ recordings/
 
 # Keep assets
 !assets/
+/assets/Kapray vendors onboarfing_extracted images/
+/assets/*.sql
+
+# Local database exports and copies of vendor uploads
+/utils/supabase/backups/
+/storage-migration/
