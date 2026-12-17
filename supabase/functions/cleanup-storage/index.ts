@@ -11,7 +11,7 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-cleanup-secret",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
 function jsonResponse(body: unknown, status = 200) {
@@ -42,33 +42,27 @@ function groupByBucket(rows: QueueRow[]) {
   return groups;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  if (req.method !== "POST" && req.method !== "GET") {
+  if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
   const cleanupSecret = (Deno.env.get("CLEANUP_STORAGE_SECRET") ?? "").trim();
-  if (cleanupSecret) {
-    const url = new URL(req.url);
-    const provided =
-      req.headers.get("x-cleanup-secret") ??
-      url.searchParams.get("secret") ??
-      "";
-
-    if (provided !== cleanupSecret) {
-      return jsonResponse({ error: "Unauthorized" }, 401);
-    }
-  }
+  const serverJwt = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const authorized = cleanupSecret
+    ? req.headers.get("x-cleanup-secret") === cleanupSecret
+    : serverJwt && req.headers.get("authorization") === "Bearer " + serverJwt;
+  if (!authorized) return jsonResponse({ error: "Unauthorized" }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey =
     Deno.env.get("KAPRAY_SUPABASE_SECRET_KEY") ??
     Deno.env.get("KAPRAY_SUPABASE_SERVICE_ROLE_KEY") ??
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    serverJwt;
 
   if (!supabaseUrl || !serviceRoleKey) {
     return jsonResponse(

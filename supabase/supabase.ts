@@ -48,6 +48,7 @@ export type Database = {
           name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -76,6 +77,7 @@ export type Database = {
           name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -111,20 +113,20 @@ export type Database = {
           delivery_pkr: number | null
           destination_type: string
           discount_pkr: number | null
-          exact_measurements: Json
+          exact_measurements: NonNullable<Json>
           export_region: string | null
           id: number
-          media_snapshot: Json
+          media_snapshot: NonNullable<Json>
           notes: string | null
           order_no: string | null
           payment_ref: string | null
           postal_code: string | null
-          price_snapshot: Json
+          price_snapshot: NonNullable<Json>
           product_code_snapshot: string
           product_id: number | null
           selected_size: string | null
           size_mode: string
-          spec_snapshot: Json
+          spec_snapshot: NonNullable<Json>
           status: string
           subtotal_pkr: number | null
           title_snapshot: string
@@ -133,6 +135,7 @@ export type Database = {
           updated_at: string
           vendor_id: number
         }
+        ComputedFields: never
         Insert: {
           buyer_auth_user_id?: string | null
           buyer_email?: string | null
@@ -147,20 +150,20 @@ export type Database = {
           delivery_pkr?: number | null
           destination_type?: string
           discount_pkr?: number | null
-          exact_measurements?: Json
+          exact_measurements?: NonNullable<Json>
           export_region?: string | null
           id?: number
-          media_snapshot?: Json
+          media_snapshot?: NonNullable<Json>
           notes?: string | null
           order_no?: string | null
           payment_ref?: string | null
           postal_code?: string | null
-          price_snapshot?: Json
+          price_snapshot?: NonNullable<Json>
           product_code_snapshot: string
           product_id?: number | null
           selected_size?: string | null
           size_mode?: string
-          spec_snapshot?: Json
+          spec_snapshot?: NonNullable<Json>
           status?: string
           subtotal_pkr?: number | null
           title_snapshot: string
@@ -183,20 +186,20 @@ export type Database = {
           delivery_pkr?: number | null
           destination_type?: string
           discount_pkr?: number | null
-          exact_measurements?: Json
+          exact_measurements?: NonNullable<Json>
           export_region?: string | null
           id?: number
-          media_snapshot?: Json
+          media_snapshot?: NonNullable<Json>
           notes?: string | null
           order_no?: string | null
           payment_ref?: string | null
           postal_code?: string | null
-          price_snapshot?: Json
+          price_snapshot?: NonNullable<Json>
           product_code_snapshot?: string
           product_id?: number | null
           selected_size?: string | null
           size_mode?: string
-          spec_snapshot?: Json
+          spec_snapshot?: NonNullable<Json>
           status?: string
           subtotal_pkr?: number | null
           title_snapshot?: string
@@ -229,6 +232,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -252,6 +256,7 @@ export type Database = {
           name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -281,6 +286,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
@@ -309,26 +315,27 @@ export type Database = {
           id: number
           inventory_qty: number
           made_on_order: boolean
-          media: Json
-          price: Json
+          media: NonNullable<Json>
+          price: NonNullable<Json>
           product_category: string
           product_code: string
-          spec: Json
+          spec: NonNullable<Json>
           title: string
           updated_at: string
           vendor_id: number
           vendor_seq: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
           inventory_qty?: number
           made_on_order?: boolean
-          media?: Json
-          price?: Json
+          media?: NonNullable<Json>
+          price?: NonNullable<Json>
           product_category?: string
           product_code: string
-          spec?: Json
+          spec?: NonNullable<Json>
           title: string
           updated_at?: string
           vendor_id: number
@@ -339,11 +346,11 @@ export type Database = {
           id?: number
           inventory_qty?: number
           made_on_order?: boolean
-          media?: Json
-          price?: Json
+          media?: NonNullable<Json>
+          price?: NonNullable<Json>
           product_category?: string
           product_code?: string
-          spec?: Json
+          spec?: NonNullable<Json>
           title?: string
           updated_at?: string
           vendor_id?: number
@@ -376,6 +383,7 @@ export type Database = {
           source_table: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           bucket_id: string
@@ -420,7 +428,7 @@ export type Database = {
           certificate_paths: string[] | null
           created_at: string
           email: string | null
-          export_regions: Json
+          export_regions: NonNullable<Json>
           exports_enabled: boolean
           id: number
           image: string | null
@@ -437,8 +445,9 @@ export type Database = {
           shop_name: string | null
           shop_video_paths: string[] | null
           status: string | null
-          tailoring_options: Json
+          tailoring_options: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           additional_landline_numbers?: string[]
           additional_mobile_numbers?: string[]
@@ -448,7 +457,7 @@ export type Database = {
           certificate_paths?: string[] | null
           created_at?: string
           email?: string | null
-          export_regions?: Json
+          export_regions?: NonNullable<Json>
           exports_enabled?: boolean
           id?: number
           image?: string | null
@@ -465,7 +474,7 @@ export type Database = {
           shop_name?: string | null
           shop_video_paths?: string[] | null
           status?: string | null
-          tailoring_options?: Json
+          tailoring_options?: NonNullable<Json>
         }
         Update: {
           additional_landline_numbers?: string[]
@@ -476,7 +485,7 @@ export type Database = {
           certificate_paths?: string[] | null
           created_at?: string
           email?: string | null
-          export_regions?: Json
+          export_regions?: NonNullable<Json>
           exports_enabled?: boolean
           id?: number
           image?: string | null
@@ -493,7 +502,7 @@ export type Database = {
           shop_name?: string | null
           shop_video_paths?: string[] | null
           status?: string | null
-          tailoring_options?: Json
+          tailoring_options?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -513,6 +522,7 @@ export type Database = {
           vendor_reply: string | null
           vendor_reply_at: string | null
         }
+        ComputedFields: never
         Insert: {
           buyer_user_id: string
           comment?: string | null
@@ -574,6 +584,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -595,6 +606,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -616,6 +628,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -632,6 +645,107 @@ export type Database = {
       }
     }
     Views: {
+      my_reviewed_orders: {
+        Row: {
+          order_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          order_id?: number | null
+        }
+        Update: {
+          order_id?: number | null
+        }
+        Relationships: []
+      }
+      my_vendor: {
+        Row: {
+          additional_landline_numbers: string[] | null
+          additional_mobile_numbers: string[] | null
+          address: string | null
+          auth_user_id: string | null
+          banner_path: string | null
+          certificate_paths: string[] | null
+          created_at: string | null
+          email: string | null
+          export_regions: Json | null
+          exports_enabled: boolean | null
+          id: number | null
+          image: string | null
+          landline: string | null
+          location: string | null
+          location_url: string | null
+          mobile: string | null
+          name: string | null
+          offers_dyeing: boolean | null
+          offers_tailoring: boolean | null
+          owner_user_id: string | null
+          profile_image_path: string | null
+          shop_image_paths: string[] | null
+          shop_name: string | null
+          shop_video_paths: string[] | null
+          status: string | null
+          tailoring_options: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          additional_landline_numbers?: string[] | null
+          additional_mobile_numbers?: string[] | null
+          address?: string | null
+          auth_user_id?: string | null
+          banner_path?: string | null
+          certificate_paths?: string[] | null
+          created_at?: string | null
+          email?: string | null
+          export_regions?: Json | null
+          exports_enabled?: boolean | null
+          id?: number | null
+          image?: string | null
+          landline?: string | null
+          location?: string | null
+          location_url?: string | null
+          mobile?: string | null
+          name?: string | null
+          offers_dyeing?: boolean | null
+          offers_tailoring?: boolean | null
+          owner_user_id?: string | null
+          profile_image_path?: string | null
+          shop_image_paths?: string[] | null
+          shop_name?: string | null
+          shop_video_paths?: string[] | null
+          status?: string | null
+          tailoring_options?: Json | null
+        }
+        Update: {
+          additional_landline_numbers?: string[] | null
+          additional_mobile_numbers?: string[] | null
+          address?: string | null
+          auth_user_id?: string | null
+          banner_path?: string | null
+          certificate_paths?: string[] | null
+          created_at?: string | null
+          email?: string | null
+          export_regions?: Json | null
+          exports_enabled?: boolean | null
+          id?: number | null
+          image?: string | null
+          landline?: string | null
+          location?: string | null
+          location_url?: string | null
+          mobile?: string | null
+          name?: string | null
+          offers_dyeing?: boolean | null
+          offers_tailoring?: boolean | null
+          owner_user_id?: string | null
+          profile_image_path?: string | null
+          shop_image_paths?: string[] | null
+          shop_name?: string | null
+          shop_video_paths?: string[] | null
+          status?: string | null
+          tailoring_options?: Json | null
+        }
+        Relationships: []
+      }
       vendor_review_summary: {
         Row: {
           average_rating: number | null
@@ -643,6 +757,7 @@ export type Database = {
           review_count: number | null
           vendor_id: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "vendor_reviews_vendor_id_fkey"
@@ -655,69 +770,38 @@ export type Database = {
       }
     }
     Functions: {
-      create_order_atomic_single_unit:
-        | {
-            Args: {
-              p_buyer_auth_user_id: string
-              p_buyer_email: string
-              p_buyer_mobile: string
-              p_buyer_name: string
-              p_city: string
-              p_currency: string
-              p_delivery_address: string
-              p_delivery_pkr: number
-              p_discount_pkr: number
-              p_exact_measurements: Json
-              p_media_snapshot: Json
-              p_notes: string
-              p_price_snapshot: Json
-              p_product_code_snapshot: string
-              p_product_id: number
-              p_selected_size: string
-              p_size_mode: string
-              p_spec_snapshot: Json
-              p_subtotal_pkr: number
-              p_title_snapshot: string
-              p_total_pkr: number
-            }
-            Returns: {
-              message: string
-              ok: boolean
-              order_id: number
-            }[]
-          }
-        | {
-            Args: {
-              p_buyer_auth_user_id: string
-              p_buyer_email: string
-              p_buyer_mobile: string
-              p_buyer_name: string
-              p_city: string
-              p_currency: string
-              p_delivery_address: string
-              p_delivery_pkr: number
-              p_discount_pkr: number
-              p_exact_measurements: Json
-              p_media_snapshot: Json
-              p_notes: string
-              p_price_snapshot: Json
-              p_product_code_snapshot: string
-              p_product_id: number
-              p_selected_size: string
-              p_selected_variant_id?: string
-              p_selected_variant_size?: string
-              p_size_mode: string
-              p_spec_snapshot: Json
-              p_subtotal_pkr: number
-              p_title_snapshot: string
-              p_total_pkr: number
-            }
-            Returns: {
-              message: string
-              ok: boolean
-              order_id: number
-            }[]
-          }
+      create_order_atomic_single_unit: {
+        Args: {
+          p_buyer_auth_user_id: string
+          p_buyer_email: string
+          p_buyer_mobile: string
+          p_buyer_name: string
+          p_city: string
+          p_currency: string
+          p_delivery_address: string
+          p_delivery_pkr: number
+          p_discount_pkr: number
+          p_exact_measurements: Json
+          p_media_snapshot: Json
+          p_notes: string
+          p_price_snapshot: Json
+          p_product_code_snapshot: string
+          p_product_id: number
+          p_selected_size: string
+          p_selected_variant_id: string
+          p_selected_variant_size: string
+          p_size_mode: string
+          p_spec_snapshot: Json
+          p_subtotal_pkr: number
+          p_title_snapshot: string
+          p_total_pkr: number
+        }
+        Returns: {
+          message: string
+          ok: boolean
+          order_id: number
+        }[]
+      }
       enqueue_storage_delete: {
         Args: {
           p_bucket_id: string
@@ -760,12 +844,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -789,11 +873,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -814,11 +898,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -839,11 +923,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -856,11 +940,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
