@@ -5,57 +5,12 @@ import {
 } from "@/constants/buyer";
 
 export const buyerProfileStyles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: {
-    padding: 16,
-    paddingBottom: 24,
-    backgroundColor: colors.background,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  title: { fontSize: 18, fontWeight: "700", color: colors.text },
   section: {
     marginTop: 18,
     fontSize: 15,
     fontWeight: "700",
     color: colors.text,
   },
-  linkBtn: {
-    minHeight: 40,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    backgroundColor: colors.blueSoft,
-    borderWidth: 1,
-    borderColor: colors.blueBorder,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  linkBtnInline: {
-    marginTop: 10,
-    alignSelf: "flex-start",
-    minHeight: 40,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    backgroundColor: colors.blueSoft,
-    borderWidth: 1,
-    borderColor: colors.blueBorder,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  linkText: { color: colors.blue, fontSize: 14, fontWeight: "700" },
-  loadingRow: {
-    marginTop: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  loadingText: { fontSize: 13, color: colors.muted, fontWeight: "600" },
   card: {
     marginTop: 14,
     borderRadius: 18,
@@ -64,7 +19,6 @@ export const buyerProfileStyles = StyleSheet.create({
     backgroundColor: colors.card,
     padding: 18,
   },
-  metaCard: { paddingVertical: 12 },
   sectionTitle: {
     fontSize: 15,
     fontWeight: "700",
@@ -77,18 +31,6 @@ export const buyerProfileStyles = StyleSheet.create({
     lineHeight: 18,
     color: colors.muted,
     fontWeight: "500",
-  },
-  metaRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 6,
-  },
-  metaRowSpaced: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 8,
   },
   row: { marginTop: 10 },
   label: {
@@ -104,22 +46,6 @@ export const buyerProfileStyles = StyleSheet.create({
     fontWeight: "500",
     color: colors.text,
   },
-  mediaBlock: {
-    marginTop: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    overflow: "hidden",
-  },
-  heroWrap: { width: "100%", backgroundColor: colors.card },
-  heroImage: {
-    width: "100%",
-    height: 230,
-    resizeMode: "cover",
-    backgroundColor: colors.mediaPlaceholder,
-  },
-  profileRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   avatarWrap: {
     width: 74,
     height: 74,
@@ -138,22 +64,6 @@ export const buyerProfileStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarFallbackText: { fontSize: 28, fontWeight: "700", color: colors.card },
-  headerInfo: { flex: 1 },
-  nameText: { fontSize: 16, fontWeight: "700", color: colors.text },
-  shopText: {
-    marginTop: 2,
-    fontSize: 13,
-    fontWeight: "500",
-    color: colors.muted,
-  },
-  statusText: {
-    marginTop: 8,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "500",
-    color: colors.muted,
-  },
   thumbRow: { flexDirection: "row", gap: 10, paddingTop: 10, paddingBottom: 4 },
   thumbWrap: {
     width: 84,
@@ -168,12 +78,6 @@ export const buyerProfileStyles = StyleSheet.create({
     width: "100%",
     height: "100%",
     backgroundColor: colors.mediaPlaceholder,
-  },
-  empty: {
-    marginTop: 10,
-    fontSize: 13,
-    color: colors.muted,
-    fontWeight: "500",
   },
   videoBox: {
     marginTop: 10,

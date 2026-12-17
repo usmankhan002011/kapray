@@ -36,7 +36,7 @@ export default function WearStateScreen() {
   const selected = useAppSelector((s) => s.filters.wearStateIds);
 
   const [items, setItems] = useState<WearStateItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -46,8 +46,6 @@ export default function WearStateScreen() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setErr(null);
 
     getWearStates()
       .then((res) => {

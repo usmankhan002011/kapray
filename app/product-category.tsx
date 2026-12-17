@@ -102,15 +102,13 @@ export default function ProductCategoryScreen() {
   const fromResultsFilters = from === "results-filters";
 
   const goBackTarget = () => {
-    fromResultsFilters
-      ? router.replace("/flow/results-filters" as any)
-      : router.replace("/(tabs)" as any);
+    if (fromResultsFilters) router.back();
+    else router.replace("/(tabs)");
   };
 
   const goNextTarget = () => {
-    fromResultsFilters
-      ? router.replace("/flow/results-filters" as any)
-      : router.replace("/fabric" as any);
+    if (fromResultsFilters) router.back();
+    else router.replace("/fabric");
   };
 
   return (

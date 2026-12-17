@@ -7,11 +7,21 @@ import React, {
   useRef,
   useState,
 } from "react";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import Feather from "@expo/vector-icons/Feather";
+import { AppButton } from "@/components/ui/AppButton";
+import { AppText } from "@/components/ui/AppText";
+import { AppLoading } from "@/components/ui/AppLoading";
+import { SaveButton } from "@/components/shop/SaveButton";
+import { ShopIcon } from "@/components/shop/ShopIcon";
+import { formatPkr } from "@/utils/kapray/productSale";
+import { formatPrice, formatStockQty, getComparablePkr, getProductCategory, hasEnoughFabricForSmallestSize,
+  isMadeOnOrderProduct, positiveNumber as safePositiveNumber, type ProductCategory } from "@/utils/kapray/catalog";
+import { shop } from "@/constants/shop";
+import { palette } from "@/constants/theme";
 import {
-  ActivityIndicator,
   Alert,
   BackHandler,
+  Platform,
   Image,
   Dimensions,
   Pressable,
@@ -59,9 +69,6 @@ import { formatFabricWidthFromSpec } from "@/utils/kapray/fabricWidth";
 
 const { width } = Dimensions.get("window");
 const FOOTER_H = 86;
-const FABRIC_STOCK_EPSILON_M = 0.05;
-const UNSTITCHED_SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
-
 // persist buyer choices across dye modal round-trips
 const BUYER_TAILORING_CHOICE_CACHE = new Map<string, boolean>();
 const BUYER_DYEING_CHOICE_CACHE = new Map<string, boolean>();
@@ -75,12 +82,6 @@ function makeChoiceKey(productId: number | null, productCode: string | null) {
 
   return "";
 }
-
-type ProductCategory =
-  | "unstitched_plain"
-  | "unstitched_dyeing"
-  | "unstitched_dyeing_tailoring"
-  | "stitched_ready";
 
 type VendorRow = {
   id: number;
@@ -252,45 +253,6 @@ function normalizeIdList(v: unknown): string[] {
   return out;
 }
 
-function safePositiveNumber(v: unknown) {
-  const n = Number(v);
-  if (!Number.isFinite(n) || n <= 0) return 0;
-  return n;
-}
-
-function formatStockQty(n: number) {
-  if (!Number.isFinite(n) || n <= 0) return "0";
-  return String(Math.round(n * 100) / 100)
-    .replace(/(\.\d*?)0+$/, "$1")
-    .replace(/\.$/, "");
-}
-
-function getSmallestMappedFabricLengthM(sizeMap: Record<string, unknown>) {
-  const lengths = UNSTITCHED_SIZE_ORDER.map((size) =>
-    safePositiveNumber(sizeMap?.[size]),
-  ).filter((n) => n > 0);
-
-  return lengths.length ? Math.min(...lengths) : 0;
-}
-
-function hasEnoughFabricForSmallestSize(
-  availableM: number,
-  sizeMap: Record<string, unknown>,
-) {
-  const smallestM = getSmallestMappedFabricLengthM(sizeMap);
-  if (smallestM <= 0) return availableM > 0;
-  return availableM + FABRIC_STOCK_EPSILON_M >= smallestM;
-}
-
-function isProductCategory(v: unknown): v is ProductCategory {
-  return (
-    v === "unstitched_plain" ||
-    v === "unstitched_dyeing" ||
-    v === "unstitched_dyeing_tailoring" ||
-    v === "stitched_ready"
-  );
-}
-
 function parseBoolParam(v: unknown): boolean | null {
   const raw = firstParam(v);
   if (raw == null) return null;
@@ -303,67 +265,6 @@ function parseBoolParam(v: unknown): boolean | null {
   }
   if (s === "0" || s === "false" || s === "no" || s === "n" || s === "off") {
     return false;
-  }
-
-  return null;
-}
-
-function isTruthyFlag(v: unknown) {
-  if (typeof v === "boolean") return v;
-  if (typeof v === "number") return v !== 0;
-  return parseBoolParam(v) === true;
-}
-
-function isUnstitchedCategory(category: ProductCategory | null) {
-  return (
-    category === "unstitched_plain" ||
-    category === "unstitched_dyeing" ||
-    category === "unstitched_dyeing_tailoring"
-  );
-}
-
-function resolveProductCategory(product: ProductRow | null): ProductCategory | null {
-  if (!product) return null;
-
-  const spec = (product as any)?.spec ?? {};
-  const price = (product as any)?.price ?? {};
-  const fromSpec = String(spec?.product_category ?? "").trim();
-  const fromDb = String((product as any)?.product_category ?? "").trim();
-  const exactCategories = [fromSpec, fromDb].filter(isProductCategory);
-  const priceMode = String(price?.mode ?? "").trim();
-  const isUnstitched =
-    exactCategories.some((category) => isUnstitchedCategory(category)) ||
-    fromDb === "unstitched" ||
-    priceMode.includes("unstitched");
-
-  if (isUnstitched) {
-    if (
-      exactCategories.includes("unstitched_dyeing_tailoring") ||
-      isTruthyFlag(spec?.tailoring_enabled) ||
-      isTruthyFlag(spec?.tailoring_selected)
-    ) {
-      return "unstitched_dyeing_tailoring";
-    }
-
-    if (
-      exactCategories.includes("unstitched_dyeing") ||
-      isTruthyFlag(spec?.dyeing_enabled) ||
-      isTruthyFlag(spec?.dyeing_selected) ||
-      safePositiveNumber(price?.dyeing_cost_pkr) > 0 ||
-      safePositiveNumber(spec?.dyeing_cost_pkr) > 0
-    ) {
-      return "unstitched_dyeing";
-    }
-
-    return "unstitched_plain";
-  }
-
-  if (
-    exactCategories.includes("stitched_ready") ||
-    priceMode === "stitched_total" ||
-    priceMode === "stitched_ready"
-  ) {
-    return "stitched_ready";
   }
 
   return null;
@@ -410,7 +311,7 @@ function encodeJsonParam(v: unknown) {
   }
 }
 
-function uniqueNonEmptyStrings(values: Array<string | null | undefined>) {
+function uniqueNonEmptyStrings(values: (string | null | undefined)[]) {
   const seen = new Set<string>();
   const out: string[] = [];
 
@@ -530,11 +431,63 @@ function firstStitchedVariantImagePath(v: StitchedVariant | null): string {
   return "";
 }
 
+const { styles } = makeViewProductStyles(width, FOOTER_H);
+
+const ChipRow = ({ title, items }: { title: string; items: unknown }) => {
+  const list = useMemo(() => normalizeLabelList(items ?? []), [items]);
+  if (!list.length) return null;
+
+  return (
+    <View style={styles.specRow}>
+      <Text style={[styles.specLabel, { color: stylesVars.text }]}>
+        {title}
+      </Text>
+      <Text style={[styles.specValue, styles.specPlainValue]}>
+        {list.join(", ")}
+      </Text>
+    </View>
+  );
+};
+
+const SummaryItem = ({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null;
+}) => {
+  if (!value) return null;
+
+  return (
+    <View style={styles.summaryItem}>
+      <Text style={styles.summaryLabel}>{label}</Text>
+      <Text style={styles.summaryValue} numberOfLines={2}>
+        {value}
+      </Text>
+    </View>
+  );
+};
+
+const DataItem = ({ label, value }: { label: string; value: string | null }) => {
+  if (!value) return null;
+
+  return (
+    <View style={styles.dataRow}>
+      <Text style={styles.dataLabel}>{label}</Text>
+      <Text style={styles.dataValue}>{value}</Text>
+    </View>
+  );
+};
+
 export default function ViewProductScreen() {
-  const { styles } = useMemo(() => makeViewProductStyles(width, FOOTER_H), []);
+  const params = useLocalSearchParams();
+  const key = JSON.stringify([params.id ?? params.product_id, params.code ?? params.product_code]);
+  return <ProductDetail key={key} params={params} />;
+}
+
+function ProductDetail({ params }: { params: ReturnType<typeof useLocalSearchParams> }) {
   const router = useRouter();
   const segments = useSegments();
-  const params = useLocalSearchParams();
   const dispatch = useAppDispatch();
 
   const isBuyerRoute = useMemo(() => {
@@ -542,18 +495,9 @@ export default function ViewProductScreen() {
     return segs.includes("(buyer)") || segs.includes("flow");
   }, [segments]);
 
-  const vendorIdFromVendor = useAppSelector((s: any) => s?.vendor?.id ?? null);
-  const vendorIdFromVendorSlice = useAppSelector(
-    (s: any) => s?.vendorSlice?.id ?? null,
-  );
-  const vendorIdFromVendorSliceVendor = useAppSelector(
-    (s: any) => s?.vendorSlice?.vendor?.id ?? null,
-  );
-
-  const vendorId =
-    vendorIdFromVendor ??
-    vendorIdFromVendorSlice ??
-    vendorIdFromVendorSliceVendor;
+  const vendorId = useAppSelector(s => s.vendor.id);
+  const signedInVendor = useAppSelector(s => !!s.vendor.auth_user_id);
+  const [showDetails, setShowDetails] = useState(!isBuyerRoute);
 
   const productId = useMemo<number | null>(() => {
     const raw = firstParam(
@@ -586,7 +530,7 @@ export default function ViewProductScreen() {
     [productId, productCode],
   );
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [product, setProduct] = useState<ProductRow | null>(null);
   const [vendorRow, setVendorRow] = useState<VendorRow | null>(null);
   const [missingParam, setMissingParam] = useState(false);
@@ -623,8 +567,12 @@ export default function ViewProductScreen() {
   const [selectedDyeHex, setSelectedDyeHex] = useState("");
   const [selectedDyeLabel, setSelectedDyeLabel] = useState("");
 
-  const [buyerWantsTailoring, _setBuyerWantsTailoring] = useState(false);
-  const [buyerWantsDyeing, _setBuyerWantsDyeing] = useState(false);
+  const [tailoringChoice, _setBuyerWantsTailoring] = useState(
+    () => choiceKey ? BUYER_TAILORING_CHOICE_CACHE.get(choiceKey) ?? false : false,
+  );
+  const [buyerWantsDyeing, _setBuyerWantsDyeing] = useState(
+    () => choiceKey ? BUYER_DYEING_CHOICE_CACHE.get(choiceKey) ?? false : false,
+  );
 
   const [tailoringSelection, setTailoringSelection] =
     useState<TailoringSelection | null>(null);
@@ -730,23 +678,6 @@ export default function ViewProductScreen() {
     router,
   ]);
 
-  useEffect(() => {
-    setSelectedStitchedVariant(null);
-  }, [productId, productCode]);
-
-  useEffect(() => {
-    if (!choiceKey) return;
-
-    const cachedTailoring = BUYER_TAILORING_CHOICE_CACHE.get(choiceKey);
-    if (typeof cachedTailoring === "boolean") {
-      _setBuyerWantsTailoring(cachedTailoring);
-    }
-
-    const cachedDyeing = BUYER_DYEING_CHOICE_CACHE.get(choiceKey);
-    if (typeof cachedDyeing === "boolean") {
-      _setBuyerWantsDyeing(cachedDyeing);
-    }
-  }, [choiceKey]);
 
   useFocusEffect(
     useCallback(() => {
@@ -765,78 +696,59 @@ export default function ViewProductScreen() {
     }, [productId, productCode, setBuyerWantsDyeing]),
   );
 
-  useEffect(() => {
-    const dyeingSelected =
-      parseBoolParam((params as any)?.dyeing_selected) ??
-      parseBoolParam((params as any)?.dye_selected) ??
-      null;
+  const lastDyeRoute = useRef<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      const dyeingSelected =
+        parseBoolParam((params as any)?.dyeing_selected) ??
+        parseBoolParam((params as any)?.dye_selected) ??
+        null;
 
-    const rawId = firstParam((params as any)?.dye_shade_id ?? null);
-    const rawHex = firstParam((params as any)?.dye_hex ?? null);
-    const rawLabel = firstParam((params as any)?.dye_label ?? null);
+      const rawId = firstParam((params as any)?.dye_shade_id ?? null);
+      const rawHex = firstParam((params as any)?.dye_hex ?? null);
+      const rawLabel = firstParam((params as any)?.dye_label ?? null);
 
-    const id = rawId ? safeDecode(rawId) : "";
-    const hex = rawHex ? safeDecode(rawHex) : "";
-    const label = rawLabel ? safeDecode(rawLabel) : "";
+      const id = rawId ? safeDecode(rawId) : "";
+      const hex = rawHex ? safeDecode(rawHex) : "";
+      const label = rawLabel ? safeDecode(rawLabel) : "";
 
-    const hasDye = Boolean(id || hex || label);
+      const route = JSON.stringify([dyeingSelected, id, hex, label]);
+      if (lastDyeRoute.current === route) return;
+      lastDyeRoute.current = route;
+      const hasDye = Boolean(id || hex || label);
 
-    if (dyeingSelected === false) {
-      setBuyerWantsDyeing(false);
-      setSelectedDyeShadeId("");
-      setSelectedDyeHex("");
-      setSelectedDyeLabel("");
-      return;
-    }
+      if (dyeingSelected === false) {
+        setBuyerWantsDyeing(false);
+        setSelectedDyeShadeId("");
+        setSelectedDyeHex("");
+        setSelectedDyeLabel("");
+        return;
+      }
 
-    if (dyeingSelected === true || hasDye) {
-      setBuyerWantsDyeing(true);
+      if (dyeingSelected === true || hasDye) {
+        setBuyerWantsDyeing(true);
 
-      if (id) setSelectedDyeShadeId(id);
-      if (hex) setSelectedDyeHex(hex);
-      if (label) setSelectedDyeLabel(label);
-      else if (id) setSelectedDyeLabel(getDyeShadeCode(id));
-      else if (hex) setSelectedDyeLabel(hex);
-    }
-  }, [params]);
+        if (id) setSelectedDyeShadeId(id);
+        if (hex) setSelectedDyeHex(hex);
+        if (label) setSelectedDyeLabel(label);
+        else if (id) setSelectedDyeLabel(getDyeShadeCode(id));
+        else if (hex) setSelectedDyeLabel(hex);
+      }
+    }, [params, setBuyerWantsDyeing]),
+  );
 
   const resolvePublicUrl = getVendorMediaUrl;
   const resolveManyPublic = getVendorMediaUrls;
 
-  const productMediaState = useProductMedia({
+  const { imageUrls, mediaItems } = useProductMedia({
     product,
     resolveManyPublic,
   });
 
-  const imageUrls = Array.isArray(productMediaState?.imageUrls)
-    ? productMediaState.imageUrls
-    : [];
-
-  const mediaItems = Array.isArray(productMediaState?.mediaItems)
-    ? productMediaState.mediaItems
-    : [];
-
-  useEffect(() => {
-    if (!mediaItems.length) {
-      setActiveVideoUrl("");
-      return;
-    }
-
-    const safeIdx = Math.max(
-      0,
-      Math.min(selectedMediaIndex, mediaItems.length - 1),
-    );
-    const it = mediaItems[safeIdx];
-
-    if (it?.kind === "video" && activeVideoUrl !== it.url) {
-      setActiveVideoUrl(it.url);
-      setVideoCoverVisible(true);
-    }
-  }, [mediaItems, selectedMediaIndex, activeVideoUrl]);
-
   const fetchProduct = useCallback(async () => {
     if (!productId && !productCode) {
       setMissingParam(true);
+      setLoading(false);
       setProduct(null);
       setVendorRow(null);
       return;
@@ -864,7 +776,7 @@ export default function ViewProductScreen() {
       const v = (row as any)?.vendor ?? null;
       setVendorRow(v);
 
-      if (v && (v as any).id != null) {
+      if (!signedInVendor && v && (v as any).id != null) {
         const banner_url = resolvePublicUrl((v as any).banner_path ?? null);
 
         dispatch(
@@ -899,7 +811,7 @@ export default function ViewProductScreen() {
     } finally {
       setLoading(false);
     }
-  }, [dispatch, productCode, productId, resolvePublicUrl]);
+  }, [dispatch, productCode, productId, resolvePublicUrl, signedInVendor]);
 
   const resolveColorNames = useCallback((ids: unknown): string[] => {
     const list = normalizeIdList(ids);
@@ -1014,6 +926,7 @@ export default function ViewProductScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (Platform.OS !== "android") return;
       const onBackPress = () => {
         goBackToEntry();
         return true;
@@ -1027,114 +940,16 @@ export default function ViewProductScreen() {
     }, [goBackToEntry]),
   );
 
-  const ChipRow = ({ title, items }: { title: string; items: unknown }) => {
-    const list = useMemo(() => normalizeLabelList(items ?? []), [items]);
-    if (!list.length) return null;
-
-    return (
-      <View style={styles.specRow}>
-        <Text style={[styles.specLabel, { color: stylesVars.text }]}>
-          {title}
-        </Text>
-        <Text style={[styles.specValue, styles.specPlainValue]}>
-          {list.join(", ")}
-        </Text>
-      </View>
-    );
-  };
-
-  const SelectPill = ({
-    label,
-    selected,
-    disabled,
-    onPress,
-  }: {
-    label: string;
-    selected: boolean;
-    disabled?: boolean;
-    onPress: () => void;
-  }) => {
-    return (
-      <Pressable
-        onPress={onPress}
-        disabled={disabled}
-        style={({ pressed }) => [
-          styles.linkBtnInline,
-          {
-            minHeight: 24,
-            paddingVertical: 4,
-            paddingHorizontal: 6,
-            borderRadius: 999,
-            borderWidth: 1,
-            borderColor: selected ? stylesVars.blue : "#D7E3FF",
-            backgroundColor: selected ? stylesVars.blue : "#FFFFFF",
-            opacity: disabled ? 0.5 : 1,
-          },
-          pressed ? styles.pressed : null,
-        ]}
-      >
-        <Text
-          style={[
-            styles.linkText,
-            {
-              fontSize: 10,
-              fontWeight: "700",
-              color: selected ? "#FFFFFF" : stylesVars.blue,
-            },
-          ]}
-        >
-          {label}
-        </Text>
-      </Pressable>
-    );
-  };
-
-  const productCategory = useMemo<ProductCategory | null>(() => {
-    return resolveProductCategory(product);
-  }, [product]);
-
-  const isStitchedReady = useMemo(() => {
-    if (productCategory) return productCategory === "stitched_ready";
-
-    const price = (product as any)?.price ?? {};
-    const spec = (product as any)?.spec ?? {};
-
-    return (
-      String(price?.mode ?? "") === "stitched_total" ||
-      String(price?.mode ?? "") === "stitched_ready" ||
-      String(spec?.product_category ?? "") === "stitched_ready"
-    );
-  }, [product, productCategory]);
-
-  const isMadeOnOrder = useMemo(() => {
-    return (
-      Boolean((product as any)?.made_on_order) ||
-      Boolean((product as any)?.spec?.made_on_order)
-    );
-  }, [product]);
+  const productCategory = product && getProductCategory(product);
+  const isStitchedReady = productCategory === "stitched_ready";
+  const isMadeOnOrder = !!product && isMadeOnOrderProduct(product);
 
   const priceText = useMemo(() => {
-    const price = (product as any)?.price ?? {};
-    const mode = String(price?.mode ?? "");
-
-    if (mode === "unstitched_per_meter") {
-      const v = price?.cost_pkr_per_meter;
-      return v ? `PKR ${v} / meter` : "—";
-    }
-
-    if (isStitchedReady && selectedStitchedVariant?.pricePkr) {
-      return `Total Cost: PKR ${selectedStitchedVariant.pricePkr}`;
-    }
-
-    const t = price?.cost_pkr_total;
-
-    // Stitched buyer flows → premium starting-price wording
-    if ((isMadeOnOrder || isStitchedReady) && t) {
-      return `From PKR ${t}`;
-    }
-
-    return t ? `PKR ${t} (total)` : "—";
-  }, [isMadeOnOrder, isStitchedReady, product, selectedStitchedVariant]);
+    if (isStitchedReady && selectedStitchedVariant?.pricePkr) return formatPkr(selectedStitchedVariant.pricePkr);
+    if (!product) return "—";
+    const price = formatPrice(product.price);
+    return isStitchedReady && getComparablePkr(product.price) ? "From " + price : price;
+  }, [isStitchedReady, product, selectedStitchedVariant]);
 
   const pricePerMeterPkr = useMemo(() => {
     const price = (product as any)?.price ?? {};
@@ -1178,7 +993,7 @@ export default function ViewProductScreen() {
       ? price.available_sizes
       : [];
     return sizes.length ? sizes.join(", ") : "—";
-  }, [isMadeOnOrder, isStitchedReady, product, selectedStitchedVariant]);
+  }, [isStitchedReady, product, selectedStitchedVariant]);
 
   const inventoryText = useMemo(() => {
     if (!product) return "—";
@@ -1229,11 +1044,7 @@ export default function ViewProductScreen() {
     if (!Number.isFinite(n)) return false;
 
     if (productCategory === "unstitched_dyeing_tailoring") {
-      const map = ((product as any)?.spec?.size_length_m ?? {}) as Record<
-        string,
-        unknown
-      >;
-      return !hasEnoughFabricForSmallestSize(n, map);
+      return !hasEnoughFabricForSmallestSize(product);
     }
 
     return n <= 0;
@@ -1250,13 +1061,8 @@ export default function ViewProductScreen() {
     return safeText(spec?.more_description ?? "");
   }, [product]);
 
-  const isVendorSelf = useMemo(() => {
-    if (isBuyerRoute) return false;
-    if (!vendorId) return false;
-    if (!product?.vendor_id) return false;
-
-    return String(product.vendor_id) === String(vendorId);
-  }, [isBuyerRoute, product?.vendor_id, vendorId]);
+  const isVendorSelf = !isBuyerRoute && !!vendorId && !!product?.vendor_id &&
+    String(product.vendor_id) === String(vendorId);
 
   const showVendorOutOfStockWarning = useMemo(() => {
     return Boolean(product) && !loading && isVendorSelf && isOutOfStock;
@@ -1494,11 +1300,7 @@ export default function ViewProductScreen() {
     return normalizeDeliveryPolicy(spec?.delivery_policy, vendorExportRegions);
   }, [product, vendorExportRegions]);
 
-  useEffect(() => {
-    if (!tailoringEligible && buyerWantsTailoring) {
-      setBuyerWantsTailoring(false);
-    }
-  }, [buyerWantsTailoring, setBuyerWantsTailoring, tailoringEligible]);
+  const buyerWantsTailoring = tailoringEligible && tailoringChoice;
 
   const showTailoringSection = useMemo(() => {
     return (
@@ -1932,13 +1734,13 @@ export default function ViewProductScreen() {
   }, [
     buyerWantsDyeing,
     buyerWantsTailoring,
+    baseStitchedProductPricePkr,
     dyeingCostPkr,
     hasAnySizeLengthMap,
     hasMultipleTailoringStylePresets,
     imageUrls,
     fabricPurchaseMode,
     fabricWidthLabel,
-    isFabricByMeterPurchase,
     isMadeOnOrder,
     isStitchedReady,
     isUnstitched,
@@ -1987,36 +1789,6 @@ export default function ViewProductScreen() {
     missingParam ||
     isOutOfStock ||
     (isStitchedReady && !selectedStitchedVariant);
-
-  const SummaryItem = ({
-    label,
-    value,
-  }: {
-    label: string;
-    value: string | null;
-  }) => {
-    if (!value) return null;
-
-    return (
-      <View style={styles.summaryItem}>
-        <Text style={styles.summaryLabel}>{label}</Text>
-        <Text style={styles.summaryValue} numberOfLines={2}>
-          {value}
-        </Text>
-      </View>
-    );
-  };
-
-  const DataItem = ({ label, value }: { label: string; value: string | null }) => {
-    if (!value) return null;
-
-    return (
-      <View style={styles.dataRow}>
-        <Text style={styles.dataLabel}>{label}</Text>
-        <Text style={styles.dataValue}>{value}</Text>
-      </View>
-    );
-  };
 
   const titleLine = useMemo(
     () => compactLineValue(product?.title),
@@ -2074,54 +1846,18 @@ export default function ViewProductScreen() {
           { paddingBottom: 24 + (showBuyerActions ? FOOTER_H : 0) },
         ]}
       >
-        <View style={styles.headerRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to previous screen"
-            onPress={goBackToEntry}
-            style={({ pressed }) => [
-              styles.backIconBtn,
-              pressed ? styles.pressed : null,
-            ]}
-          >
-            <MaterialIcons
-              name="arrow-back"
-              size={22}
-              color={stylesVars.blue}
-            />
-          </Pressable>
-          <Text style={styles.title}>Product</Text>
+        <View style={shop.between}>
+          <ShopIcon name="arrow-left" label="Back to previous screen" onPress={goBackToEntry} />
+          <AppText variant="button">{isBuyerRoute ? "The little details" : "Product"}</AppText>
+          {isBuyerRoute && product ? <SaveButton id={product.id} title={product.title} /> : <View style={{ width: 36 }} />}
         </View>
 
-        {missingParam ? (
-          <View style={styles.card}>
-            <Text style={[styles.sectionTitle, { color: stylesVars.blue }]}>
-              Missing product
-            </Text>
-            <Text style={styles.meta} selectable>
-              Provide route params as either:
-              {"\n"}• /vendor/profile/view-product?id=123
-              {"\n"}• /vendor/profile/view-product?code=V15-P0010
-            </Text>
+        {loading && !product ? <AppLoading label="Loading product…" /> : !product ? (
+          <View style={shop.empty}>
+            <AppText variant="subheading">This piece is unavailable.</AppText>
+            {!missingParam && <AppButton label="Try again" onPress={fetchProduct} />}
           </View>
-        ) : null}
-
-        {!!loading && (
-          <View style={styles.loadingRow}>
-            <ActivityIndicator />
-            <Text style={styles.loadingText}>Loading product...</Text>
-          </View>
-        )}
-
-        {!!vendorId &&
-        !!product?.vendor_id &&
-        String(product.vendor_id) !== String(vendorId) ? (
-          <Text style={styles.warn}>
-            Note: This product belongs to a different vendor_id than the current
-            vendor session.
-          </Text>
-        ) : null}
-
+        ) : <>
         <MediaBlock
           mediaItems={mediaItems}
           selectedMediaIndex={selectedMediaIndex}
@@ -2142,14 +1878,18 @@ export default function ViewProductScreen() {
         />
 
         <View style={styles.compactBlock}>
-          <View style={styles.summaryHeader}>
-            <Text style={styles.summaryTitle} numberOfLines={2}>
-              {titleLine ?? "Product"}
-            </Text>
-
-            {categoryLine ? (
-              <Text style={styles.summaryCategoryLine}>{categoryLine}</Text>
-            ) : null}
+          <View style={{ gap: 5 }}>
+            {!!categoryLine && <AppText variant="caption" style={shop.eyebrow}>{categoryLine}</AppText>}
+            <AppText variant="heading" style={shop.headline} accessibilityRole="header">{titleLine ?? "Product"}</AppText>
+            {showBuyerActions && vendorRow?.id != null && (
+              <Pressable accessibilityRole="button" onPress={onViewVendorProfile}
+                style={[shop.row, { minHeight: 40, alignSelf: "flex-start" }]}>
+                <Feather name="shopping-bag" size={15} color={palette.accent} />
+                <AppText variant="label" style={[shop.link, { flexShrink: 1 }]}>{vendorRow.shop_name || "Visit shop"}</AppText>
+                <Feather name="arrow-up-right" size={14} color={palette.accent} />
+              </Pressable>
+            )}
+            {isStitchedReady && !!priceLine && <AppText variant="emphasis">{priceLine}</AppText>}
           </View>
 
           {!isStitchedReady && usePlainReadOnlySummary ? (
@@ -2220,10 +1960,12 @@ export default function ViewProductScreen() {
         </View>
 
         <View style={styles.card}>
-          <Text style={[styles.sectionTitle, { color: stylesVars.blue }]}>
-            Product Details
-          </Text>
-
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showDetails }}
+            style={[shop.between, { minHeight: 36 }]} onPress={() => setShowDetails(!showDetails)}>
+            <AppText variant="button">Fabric & details</AppText>
+            <Feather name={showDetails ? "chevron-up" : "chevron-down"} color={palette.brand} size={18} />
+          </Pressable>
+          {showDetails && <>
           <ChipRow
             title="Dress Type"
             items={
@@ -2306,6 +2048,7 @@ export default function ViewProductScreen() {
               <Text style={styles.moreDescText}>{moreDescriptionText}</Text>
             </View>
           ) : null}
+          </>}
         </View>
 
         {product && isStitchedReady ? (
@@ -2492,6 +2235,7 @@ export default function ViewProductScreen() {
         {showTailoringSection ? (
           <View style={styles.card}>
             <ViewProductTailoringSelection
+              key={buyerWantsTailoring && tailoringEligible ? "enabled" : "disabled"}
               styles={styles}
               stylesVars={stylesVars}
               tailoringEligible={tailoringEligible}
@@ -2875,7 +2619,7 @@ export default function ViewProductScreen() {
             })()
           : null}
 
-        <View style={styles.card}>
+        {!isBuyerRoute && <View style={styles.card}>
           <Text style={[styles.sectionTitle, { color: stylesVars.blue }]}>
             Meta
           </Text>
@@ -2885,23 +2629,12 @@ export default function ViewProductScreen() {
           {modifiedDate ? (
             <Text style={styles.metaLine}>Date modified: {modifiedDate}</Text>
           ) : null}
-        </View>
+        </View>}
+        </>}
       </ScrollView>
 
-      {showBuyerActions && (vendorRow as any)?.id != null ? (
-        <Pressable
-          onPress={onViewVendorProfile}
-          style={({ pressed }) => [
-            styles.fabVendor,
-            pressed ? styles.pressed : null,
-          ]}
-        >
-          <Text style={styles.fabVendorText}>Vendor</Text>
-        </Pressable>
-      ) : null}
-
       <FooterBar
-        showBuyerActions={showBuyerActions}
+        showBuyerActions={showBuyerActions && !!product}
         FOOTER_H={FOOTER_H}
         safePriceText={priceText}
         productTitle={product?.title}

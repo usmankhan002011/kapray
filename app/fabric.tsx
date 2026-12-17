@@ -51,7 +51,7 @@ export default function FabricScreen() {
   const selected = useAppSelector((s) => s.filters.fabricTypeIds);
 
   const [items, setItems] = useState<FabricTypeItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -61,8 +61,6 @@ export default function FabricScreen() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setErr(null);
 
     getFabricTypes()
       .then((res) => {

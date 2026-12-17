@@ -1,12 +1,12 @@
-import React from "react";
-import { MaterialIcons } from "@expo/vector-icons";
-import { View, Text, StyleSheet, Pressable } from "react-native";
-import {
-  apColors,
-  apFontFamily,
-  apRadii,
-  apStyles,
-} from "@/components/product/addProductStyles";
+import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { AppButton } from "./AppButton";
+import { AppText } from "./AppText";
+import { ShopIcon } from "@/components/shop/ShopIcon";
+import { shop } from "@/constants/shop";
+import { radii as apRadii, screenColors as apColors, ui } from "@/constants/theme";
+import { fontFamilies } from "@/constants/typography";
 
 type Props = {
   title: string;
@@ -15,83 +15,26 @@ type Props = {
   onNext?: () => void;
   anyLabel?: string;
   nextLabel?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 };
 
-export default function StandardFilterDisplay({
-  title,
-  onBack,
-  onAny,
-  onNext,
-  anyLabel = "Any",
-  nextLabel = "Next",
-  children
-}: Props) {
+export default function StandardFilterDisplay({ title, onBack, onAny, onNext, anyLabel = "Any", nextLabel, children }: Props) {
+  const { from } = useLocalSearchParams();
   return (
-    <View style={apStyles.screen}>
-      <View style={styles.headerRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={onBack}
-          style={({ pressed }) => [
-            apStyles.iconBtn,
-            pressed ? apStyles.pressed : null
-          ]}
-        >
-          <MaterialIcons name="arrow-back" size={18} color={apColors.blue} />
-        </Pressable>
-
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-
-        <View style={styles.headerSlot} />
+    <View style={ui.screen}>
+      <View style={[shop.between, shop.footer]}>
+        {onBack && <ShopIcon name="arrow-left" label="Back" onPress={onBack} />}
+        <AppText variant="subheading" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</AppText>
+        {onAny && <AppButton variant="link" label={anyLabel} onPress={onAny} />}
       </View>
-
-      <View style={styles.content}>{children}</View>
-
-      <View style={apStyles.footer}>
-        <View style={styles.footerRow}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onAny}
-            style={({ pressed }) => [
-              apStyles.secondaryBtn,
-              styles.footerButton,
-              pressed ? apStyles.pressed : null
-            ]}
-          >
-            <Text style={apStyles.secondaryText}>{anyLabel}</Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={onNext}
-            style={({ pressed }) => [
-              apStyles.primaryBtn,
-              styles.footerButton,
-              styles.nextButton,
-              pressed ? apStyles.pressed : null
-            ]}
-          >
-            <Text style={apStyles.primaryText}>{nextLabel}</Text>
-          </Pressable>
-        </View>
-      </View>
+      <View style={{ flex: 1 }}>{children}</View>
+      {onNext && <View style={shop.footer}>
+        <AppButton label={nextLabel ?? (from === "results-filters" ? "Done" : "Next")} onPress={onNext} />
+      </View>}
     </View>
   );
 }
 
-const stylesVars = {
-  bg: apColors.bg,
-  cardBg: apColors.card,
-  border: apColors.border,
-  blue: apColors.blue,
-  text: apColors.text,
-  mutedText: apColors.muted,
-  white: apColors.white
-};
 
 export const optionStyles = StyleSheet.create({
   card: {
@@ -99,8 +42,8 @@ export const optionStyles = StyleSheet.create({
     paddingHorizontal: 12,
     borderWidth: 1,
     borderRadius: apRadii.card,
-    borderColor: stylesVars.border,
-    backgroundColor: stylesVars.cardBg,
+    borderColor: apColors.border,
+    backgroundColor: apColors.cardBg,
     marginBottom: 10
   },
 
@@ -112,55 +55,7 @@ export const optionStyles = StyleSheet.create({
 
   label: {
     fontSize: 14,
-    color: stylesVars.text,
-    fontWeight: "700",
-    fontFamily: apFontFamily
-  }
-});
-
-const styles = StyleSheet.create({
-  headerRow: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    backgroundColor: stylesVars.bg
-  },
-
-  title: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 18,
-    fontWeight: "700",
-    fontFamily: apFontFamily,
-    color: stylesVars.text,
-    paddingHorizontal: 10
-  },
-
-  headerSlot: {
-    width: 40,
-    height: 40
-  },
-
-  content: {
-    flex: 1,
-    backgroundColor: stylesVars.bg
-  },
-
-  footerRow: {
-    flexDirection: "row",
-    gap: 10
-  },
-
-  footerButton: {
-    flex: 1,
-    marginTop: 0
-  },
-
-  nextButton: {
-    marginTop: 0
+    color: apColors.text,
+    fontFamily: fontFamilies.bold
   }
 });

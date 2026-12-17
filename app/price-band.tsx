@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import MultiSlider from "@ptomasroos/react-native-multi-slider";
 
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppDispatch } from "@/store/hooks";
 import { clearCostRange, setCostRange } from "@/store/filtersSlice";
 import StandardFilterDisplay from "@/components/ui/StandardFilterDisplay";
 import { getCatalogPriceBuckets } from "@/services/catalog/catalog";
@@ -40,9 +40,6 @@ export default function PriceBand() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const dispatch = useAppDispatch();
-
-  const minCostPkr = useAppSelector((s: any) => s.filters?.minCostPkr ?? null);
-  const maxCostPkr = useAppSelector((s: any) => s.filters?.maxCostPkr ?? null);
 
   const from = String((params as any)?.from ?? "").trim();
   const fromResultsFilters = from === "results-filters";
@@ -129,7 +126,8 @@ export default function PriceBand() {
 
   const onNext = () => {
     if (!ready) {
-      router.replace("/results");
+      if (fromResultsFilters) router.back();
+      else router.replace("/results");
       return;
     }
 

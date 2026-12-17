@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Image,
   Modal,
@@ -133,7 +133,7 @@ function isLocalRenderableUri(v: unknown) {
   );
 }
 
-function uniqueNonEmpty(values: Array<string | null | undefined>) {
+function uniqueNonEmpty(values: (string | null | undefined)[]) {
   const seen = new Set<string>();
   const out: string[] = [];
 
@@ -739,7 +739,13 @@ export default function ViewProductStitchedVariants({
   readOnly = false,
 }: Props) {
   const { width } = useWindowDimensions();
-  const [activeVariantId, setActiveVariantId] = useState<string>("");
+  const selectedId = selectedVariant?.rawVariant?.id || "";
+  const [activeVariantId, setActiveVariantId] = useState(selectedId);
+  const [previousSelection, setPreviousSelection] = useState(selectedId);
+  if (previousSelection !== selectedId) {
+    setPreviousSelection(selectedId);
+    if (selectedId) setActiveVariantId(selectedId);
+  }
   const [previewVariant, setPreviewVariant] = useState<
     ReadyVariantCard | MadeOrderVariantCard | null
   >(null);
@@ -792,13 +798,6 @@ export default function ViewProductStitchedVariants({
   const hasSingleReadyStyle = variants.length === 1;
   const hasMultipleMadeOrderStyles = madeOrderVariants.length > 1;
   const hasSingleMadeOrderStyle = madeOrderVariants.length === 1;
-
-  useEffect(() => {
-    const selectedRawId = selectedVariant?.rawVariant?.id;
-    if (selectedRawId) {
-      setActiveVariantId(selectedRawId);
-    }
-  }, [selectedVariant?.rawVariant?.id]);
 
   if (hasMadeOrderVariants) {
     return (

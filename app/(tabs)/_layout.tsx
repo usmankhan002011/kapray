@@ -1,86 +1,30 @@
-import { Tabs } from "expo-router";
-import React from "react";
-
+import Feather from "@expo/vector-icons/Feather";
+import { Tabs } from "expo-router/js-tabs";
 import { HapticTab } from "@/components/haptic-tab";
-import { IconSymbol } from "@/components/ui/icon-symbol";
-import { useColorScheme } from "@/hooks/use-color-scheme";
+import { palette } from "@/constants/theme";
+import { fontFamilies } from "@/constants/typography";
+
+const tabs = [
+  ["index", "Home", "home"],
+  ["shops", "Discover", "compass"],
+  ["saved", "Saved", "heart"],
+  ["you", "You", "user"],
+] as const;
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme() ?? "light";
-
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-
-        tabBarActiveTintColor: "#1565FF",
-        tabBarInactiveTintColor: "#8E8E93",
-        tabBarButton: HapticTab,
-
-        tabBarStyle: {
-          height: 76,
-          paddingTop: 8,
-          paddingBottom: 10,
-          backgroundColor: "#FFFFFF",
-          borderTopWidth: 1,
-          borderTopColor: "rgba(21,101,255,0.10)",
-
-          shadowColor: "#1565FF",
-          shadowOffset: { width: 0, height: -3 },
-          shadowOpacity: 0.12,
-          shadowRadius: 12,
-          elevation: 14,
-        },
-
-        tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: "900",
-          marginTop: -2,
-        },
-
-        tabBarItemStyle: {
-          paddingVertical: 4,
-          borderRadius: 18,
-          marginHorizontal: 6,
-        },
-
-        tabBarActiveBackgroundColor: "rgba(21,101,255,0.10)",
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Home",
-          tabBarIcon: ({ color, focused }) => (
-            <IconSymbol
-              size={focused ? 30 : 27}
-              name="house.fill"
-              color={color}
-            />
-          ),
-        }}
-      />
-
-      <Tabs.Screen
-        name="shops"
-        options={{
-          title: "Vendors",
-          tabBarIcon: ({ color, focused }) => (
-            <IconSymbol
-              size={focused ? 30 : 27}
-              name="bag.fill"
-              color={color}
-            />
-          ),
-        }}
-      />
-
-      <Tabs.Screen
-        name="flow"
-        options={{
-          href: null,
-        }}
-      />
+    <Tabs screenOptions={{
+      headerShown: false, tabBarButton: HapticTab,
+      tabBarActiveTintColor: palette.accent, tabBarInactiveTintColor: palette.muted,
+      tabBarStyle: { backgroundColor: palette.card, borderTopColor: palette.borderSoft, paddingTop: 4 },
+      tabBarLabelStyle: { fontFamily: fontFamilies.semiBold, fontSize: 11 },
+    }}>
+      {tabs.map(([name, title, icon]) => (
+        <Tabs.Screen key={name} name={name} options={{
+          title, tabBarIcon: ({ focused }) => <Feather name={icon} size={21} color={focused ? palette.accent : palette.muted} />,
+        }} />
+      ))}
+      <Tabs.Screen name="flow" options={{ href: null }} />
     </Tabs>
   );
 }

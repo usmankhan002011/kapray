@@ -1,3 +1,5 @@
+import { AppButton } from "@/components/ui/AppButton";
+import { AppText } from "@/components/ui/AppText";
 import React, {
   useCallback,
   useEffect,
@@ -199,7 +201,7 @@ export function MediaBlock(props: {
     setMediaViewerVisible,
     mediaViewerIndex,
     setMediaViewerIndex,
-    activeVideoUrl,
+    activeVideoUrl: requestedVideoUrl,
     setActiveVideoUrl,
     setVideoCoverVisible,
     width,
@@ -220,6 +222,9 @@ export function MediaBlock(props: {
   const videoPagerRef = useRef<FlatList<VideoMediaItem>>(null);
 
   const videoPageWidth = Math.max(260, width - 60);
+
+  const activeVideoUrl = videoItems.find((item) => item.url === requestedVideoUrl)?.url ??
+    videoItems[0]?.url ?? "";
 
   const selectedVideoIndex = useMemo(() => {
     if (!videoItems.length) return 0;
@@ -242,30 +247,7 @@ export function MediaBlock(props: {
     return imageItems[selectedImageIndex] ?? imageItems[0] ?? null;
   }, [imageItems, selectedImageIndex]);
 
-  useEffect(() => {
-    if (!videoItems.length) {
-      if (activeVideoUrl) setActiveVideoUrl("");
-      return;
-    }
-
-    if (
-      !activeVideoUrl ||
-      !videoItems.some((it) => it.url === activeVideoUrl)
-    ) {
-      setActiveVideoUrl(videoItems[0].url);
-      setVideoCoverVisible(false);
-    }
-  }, [activeVideoUrl, setActiveVideoUrl, setVideoCoverVisible, videoItems]);
-
-  const player = useVideoPlayer(activeVideoUrl || "");
-
-  useEffect(() => {
-    try {
-      if (player) (player as any).loop = false;
-    } catch {
-      // ignore
-    }
-  }, [player]);
+  const player = useVideoPlayer(activeVideoUrl || null);
 
   // When user scrolls to another video, start that video automatically.
   // Native controls remain available on the active VideoView.
@@ -403,12 +385,10 @@ export function MediaBlock(props: {
 
   return (
     <>
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Images</Text>
-
-        {imageItems.length && selectedImage ? (
-          <>
+      {imageItems.length > 0 && selectedImage && (
+        <View>
             <Pressable
+              accessibilityRole="button" accessibilityLabel="View full screen"
               onPress={() => openImageViewerAt(selectedImageIndex)}
               style={({ pressed }) => [
                 styles.imageHeroWrap,
@@ -420,14 +400,14 @@ export function MediaBlock(props: {
                 style={styles.imageHero}
               />
 
-              <View style={styles.imageHeroCount}>
+              {imageItems.length > 1 && <View style={styles.imageHeroCount}>
                 <Text style={styles.indexText}>
                   {selectedImageIndex + 1} / {imageItems.length}
                 </Text>
-              </View>
+              </View>}
             </Pressable>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {imageItems.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.hRow}>
                 {imageItems.map((it, idx) => {
                   const isOn = idx === selectedImageIndex;
@@ -448,24 +428,12 @@ export function MediaBlock(props: {
                   );
                 })}
               </View>
-            </ScrollView>
-          </>
-        ) : (
-          <View style={styles.mediaEmptyBox}>
-            <Text style={styles.mediaEmptyKicker}>Videos</Text>
-            <Text style={styles.mediaEmptyTitle}>
-              No videos uploaded by vendor
-            </Text>
-            <Text style={styles.mediaEmptyText}>Images only for this product.</Text>
-          </View>
-        )}
-      </View>
+            </ScrollView>}
+        </View>
+      )}
 
-      <View style={styles.card}>
+      {videoItems.length > 0 && <View style={styles.card}>
         <Text style={styles.sectionTitle}>Videos</Text>
-
-        {videoItems.length ? (
-          <>
             <FlatList
               ref={videoPagerRef}
               data={videoItems}
@@ -506,7 +474,7 @@ export function MediaBlock(props: {
                         <VideoView
                           player={player}
                           style={styles.video}
-                          allowsFullscreen
+                          fullscreenOptions={{ enable: true }}
                           allowsPictureInPicture
                         />
                       ) : item.thumbUrl ? (
@@ -560,17 +528,7 @@ export function MediaBlock(props: {
                 ))}
               </View>
             </ScrollView>
-          </>
-        ) : (
-          <View style={styles.mediaEmptyBox}>
-            <Text style={styles.mediaEmptyKicker}>Videos</Text>
-            <Text style={styles.mediaEmptyTitle}>
-              No videos uploaded by vendor
-            </Text>
-            <Text style={styles.mediaEmptyText}>Images only for this product.</Text>
-          </View>
-        )}
-      </View>
+      </View>}
 
       <Modal
         visible={mediaViewerVisible}
@@ -660,25 +618,15 @@ export function FooterBar(props: {
   return (
     <View style={[styles.footer, { height: FOOTER_H }]}>
       <View style={{ flex: 1 }}>
-        <Text style={styles.footerTitle} numberOfLines={1}>
+        <AppText variant="label" numberOfLines={1}>
           {safeText(productTitle)}
-        </Text>
-        <Text style={styles.footerSub} numberOfLines={1}>
+        </AppText>
+        <AppText variant="caption" numberOfLines={2}>
           {safeText(safePriceText)}
-        </Text>
+        </AppText>
       </View>
 
-      <Pressable
-        onPress={onPurchase}
-        disabled={purchaseDisabled}
-        style={({ pressed }) => [
-          styles.footerBtn,
-          purchaseDisabled ? styles.footerBtnDisabled : null,
-          pressed && !purchaseDisabled ? styles.pressed : null,
-        ]}
-      >
-        <Text style={styles.footerBtnText}>Purchase</Text>
-      </Pressable>
+      <AppButton label="Buy now" arrow disabled={purchaseDisabled} onPress={onPurchase} />
     </View>
   );
 }

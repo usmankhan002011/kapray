@@ -49,7 +49,7 @@ type Props = {
   resolvePublicUrl: (path: string | null | undefined) => string | null;
 };
 
-function uniqueNonEmpty(values: Array<string | null | undefined>) {
+function uniqueNonEmpty(values: (string | null | undefined)[]) {
   const seen = new Set<string>();
   const out: string[] = [];
 
@@ -103,6 +103,57 @@ function resolvePresetImageUrls(
 
   return uniqueNonEmpty([...resolvedFromArrays, fallback]);
 }
+
+const SelectPill = ({
+  styles,
+  stylesVars,
+  label,
+  selected,
+  disabled,
+  onPress,
+}: {
+  styles: Props["styles"];
+  stylesVars: Props["stylesVars"];
+  label: string;
+  selected: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) => {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.linkBtnInline,
+        {
+          minHeight: 24,
+          paddingVertical: 4,
+          paddingHorizontal: 6,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: selected ? stylesVars.blue : "#D7E3FF",
+          backgroundColor: selected ? stylesVars.blue : "#EEF4FF",
+          opacity: disabled ? 0.5 : 1,
+        },
+        pressed ? styles.pressed : null,
+      ]}
+    >
+      <Text
+        style={[
+          styles.linkText,
+          {
+            fontSize: 10,
+            fontWeight: "700",
+            color: selected ? "#FFFFFF" : stylesVars.blue,
+          },
+        ]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+};
 
 export default function ViewProductTailoringSelection({
   styles,
@@ -190,36 +241,16 @@ export default function ViewProductTailoringSelection({
     return resolvePresetImageUrls(previewPreset, resolvePublicUrl);
   }, [previewPreset, resolvePublicUrl]);
 
-  useEffect(() => {
-    if (!tailoringEligible || !buyerWantsTailoring) {
-      setSelectedTailoringStyleId("");
-      setSelectedNeckStyle("");
-      setSelectedSleeveStyle("");
-      setSelectedTrouserStyle("");
-      setCustomTailoringNote("");
-      setPreviewPresetId("");
-      setPreviewImageIndex(0);
-      setBuyerWantsStyleVariations(null);
-      onChange(null);
-    }
-  }, [buyerWantsTailoring, onChange, tailoringEligible]);
-
-  useEffect(() => {
-    if (!selectedPreset) {
-      setSelectedNeckStyle("");
-      setSelectedSleeveStyle("");
-      setSelectedTrouserStyle("");
-      setBuyerWantsStyleVariations(null);
-      return;
-    }
-
-    setSelectedNeckStyle(selectedPreset.default_neck || "");
-    setSelectedSleeveStyle(selectedPreset.default_sleeve || "");
+  function selectPreset(preset: TailoringStylePreset | null) {
+    if (!preset || preset.id === selectedTailoringStyleId) return;
+    setSelectedTailoringStyleId(preset.id);
+    setSelectedNeckStyle(preset.default_neck || "");
+    setSelectedSleeveStyle(preset.default_sleeve || "");
     setSelectedTrouserStyle(
-      tailoringIncludesTrouser ? selectedPreset.default_trouser || "" : "",
+      tailoringIncludesTrouser ? preset.default_trouser || "" : "",
     );
     setBuyerWantsStyleVariations(null);
-  }, [selectedPreset, tailoringIncludesTrouser]);
+  }
 
   useEffect(() => {
     if (!tailoringEligible || !buyerWantsTailoring || !selectedPreset) {
@@ -262,6 +293,7 @@ export default function ViewProductTailoringSelection({
     buyerWantsStyleVariations,
     customTailoringNote,
     hasStyleVariationOptions,
+    hasMultipleTailoringStyles,
     onChange,
     activeNeckOptions.length,
     activeSleeveOptions.length,
@@ -274,14 +306,6 @@ export default function ViewProductTailoringSelection({
     tailoringEligible,
     tailoringIncludesTrouser,
   ]);
-
-  useEffect(() => {
-    if (!previewPresetId) {
-      setPreviewImageIndex(0);
-      return;
-    }
-    setPreviewImageIndex(0);
-  }, [previewPresetId]);
 
   useEffect(() => {
     if (!previewPreset || !previewPresetImages.length) return;
@@ -303,53 +327,6 @@ export default function ViewProductTailoringSelection({
 
     return () => clearTimeout(t);
   }, [previewImageIndex, previewPreset, previewPresetImages.length]);
-
-  const SelectPill = ({
-    label,
-    selected,
-    disabled,
-    onPress,
-  }: {
-    label: string;
-    selected: boolean;
-    disabled?: boolean;
-    onPress: () => void;
-  }) => {
-    return (
-      <Pressable
-        onPress={onPress}
-        disabled={disabled}
-        style={({ pressed }) => [
-          styles.linkBtnInline,
-          {
-            minHeight: 24,
-            paddingVertical: 4,
-            paddingHorizontal: 6,
-            borderRadius: 999,
-            borderWidth: 1,
-            borderColor: selected ? stylesVars.blue : "#D7E3FF",
-            backgroundColor: selected ? stylesVars.blue : "#EEF4FF",
-            opacity: disabled ? 0.5 : 1,
-          },
-          pressed ? styles.pressed : null,
-        ]}
-      >
-        <Text
-          style={[
-            styles.linkText,
-            {
-              fontSize: 10,
-              fontWeight: "700",
-              color: selected ? "#FFFFFF" : stylesVars.blue,
-            },
-          ]}
-          numberOfLines={1}
-        >
-          {label}
-        </Text>
-      </Pressable>
-    );
-  };
 
   return (
     <View style={{ marginTop: 12 }}>
@@ -589,9 +566,7 @@ export default function ViewProductTailoringSelection({
                           }}
                         >
                           <Pressable
-                            onPress={() =>
-                              setSelectedTailoringStyleId(preset.id)
-                            }
+                            onPress={() => selectPreset(preset)}
                             style={({ pressed }) => [
                               {
                                 minHeight: 28,
@@ -658,12 +633,18 @@ export default function ViewProductTailoringSelection({
                     }}
                   >
                     <SelectPill
+                      styles={styles}
+                      stylesVars={stylesVars}
                       label="Yes"
                       selected={buyerWantsStyleVariations === true}
                       onPress={() => setBuyerWantsStyleVariations(true)}
                     />
 
                     <SelectPill
+
+                      styles={styles}
+
+                      stylesVars={stylesVars}
                       label="No"
                       selected={buyerWantsStyleVariations === false}
                       onPress={() => setBuyerWantsStyleVariations(false)}
@@ -716,6 +697,8 @@ export default function ViewProductTailoringSelection({
                                 >
                                   {activeNeckOptions.map((item) => (
                                     <SelectPill
+                                      styles={styles}
+                                      stylesVars={stylesVars}
                                       key={`neck-${item}`}
                                       label={item}
                                       selected={selectedNeckStyle === item}
@@ -754,6 +737,8 @@ export default function ViewProductTailoringSelection({
                                 >
                                   {activeSleeveOptions.map((item) => (
                                     <SelectPill
+                                      styles={styles}
+                                      stylesVars={stylesVars}
                                       key={`sleeve-${item}`}
                                       label={item}
                                       selected={selectedSleeveStyle === item}
@@ -794,6 +779,8 @@ export default function ViewProductTailoringSelection({
                                 >
                                   {activeTrouserOptions.map((item) => (
                                     <SelectPill
+                                      styles={styles}
+                                      stylesVars={stylesVars}
                                       key={`trouser-${item}`}
                                       label={item}
                                       selected={selectedTrouserStyle === item}
@@ -1080,7 +1067,7 @@ export default function ViewProductTailoringSelection({
                 >
                   <Pressable
                     onPress={() => {
-                      setSelectedTailoringStyleId(previewPreset?.id || "");
+                      selectPreset(previewPreset);
                       setPreviewPresetId("");
                     }}
                     style={({ pressed }) => [

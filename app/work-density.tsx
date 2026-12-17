@@ -38,7 +38,7 @@ export default function WorkDensityScreen() {
   const selected = useAppSelector((s) => s.filters.workDensityIds);
 
   const [items, setItems] = useState<WorkDensityItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -48,8 +48,6 @@ export default function WorkDensityScreen() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setErr(null);
 
     getWorkDensities()
       .then((res) => {

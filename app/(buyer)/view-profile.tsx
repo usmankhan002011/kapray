@@ -1,4 +1,4 @@
-﻿// app/(buyer)/view-profile.tsx
+// app/(buyer)/view-profile.tsx
 import React, {
   useCallback,
   useEffect,
@@ -7,7 +7,6 @@ import React, {
   useState,
 } from "react";
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Image,
@@ -20,8 +19,13 @@ import {
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { VideoView, useVideoPlayer } from "expo-video";
-import { useAppDispatch } from "@/store/hooks";
-import { setSelectedVendor } from "@/store/vendorSlice";
+import Catalogue from "@/components/shop/Catalogue";
+import { ShopIcon } from "@/components/shop/ShopIcon";
+import { AppButton } from "@/components/ui/AppButton";
+import { AppLoading } from "@/components/ui/AppLoading";
+import { AppText } from "@/components/ui/AppText";
+import { shop } from "@/constants/shop";
+import { ui } from "@/constants/theme";
 import ReviewSummaryCard from "@/components/vendor-reviews/ReviewSummaryCard";
 import ReviewList from "@/components/vendor-reviews/ReviewList";
 import BuyerProfileField from "@/components/buyer/BuyerProfileField";
@@ -33,7 +37,6 @@ import {
   getBuyerVendorReviewSummary,
   getVendorMediaUrl,
   getVendorMediaUrls,
-  toSelectedVendor,
   type BuyerVendorProfile,
   type BuyerVendorReview,
   type BuyerVendorReviewSummary,
@@ -48,22 +51,21 @@ import {
 export default function BuyerViewProfileScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const dispatch = useAppDispatch();
+  const [about, setAbout] = useState(false);
 
   const vendorId = useMemo(
     () => decodeNumberParam((params as any)?.vendorId ?? (params as any)?.id),
     [params],
   );
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [vendor, setVendor] = useState<BuyerVendorProfile | null>(null);
-  const [missingParam, setMissingParam] = useState(false);
 
   const [reviewSummary, setReviewSummary] =
     useState<BuyerVendorReviewSummary | null>(null);
   const [reviews, setReviews] = useState<BuyerVendorReview[]>([]);
 
-  const [selectedVideoUrl, setSelectedVideoUrl] = useState<string>("");
+  const [requestedVideoUrl, setSelectedVideoUrl] = useState<string>("");
 
   const [viewerVisible, setViewerVisible] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -80,11 +82,6 @@ export default function BuyerViewProfileScreen() {
     [vendor?.profile_image_path],
   );
 
-  const certificateUrls = useMemo(
-    () => getVendorMediaUrls(vendor?.certificate_paths),
-    [vendor?.certificate_paths],
-  );
-
   const shopImageUrls = useMemo(
     () => getVendorMediaUrls(vendor?.shop_image_paths),
     [vendor?.shop_image_paths],
@@ -95,30 +92,14 @@ export default function BuyerViewProfileScreen() {
     [vendor?.shop_video_paths],
   );
 
-  useEffect(() => {
-    if (!shopVideoUrls.length) {
-      setSelectedVideoUrl("");
-      return;
-    }
+  const selectedVideoUrl = shopVideoUrls.includes(requestedVideoUrl)
+    ? requestedVideoUrl
+    : shopVideoUrls[0] ?? "";
 
-    if (!selectedVideoUrl || !shopVideoUrls.includes(selectedVideoUrl)) {
-      setSelectedVideoUrl(shopVideoUrls[0]);
-    }
-  }, [shopVideoUrls, selectedVideoUrl]);
-
-  const player = useVideoPlayer(selectedVideoUrl || "");
-
-  useEffect(() => {
-    try {
-      if (player) player.loop = false;
-    } catch {
-      // ignore
-    }
-  }, [player]);
+  const player = useVideoPlayer(selectedVideoUrl || null);
 
   useEffect(() => {
     [
-      ...certificateUrls,
       ...shopImageUrls,
       ...(bannerUrl ? [bannerUrl] : []),
       ...(profileUrl ? [profileUrl] : []),
@@ -131,7 +112,7 @@ export default function BuyerViewProfileScreen() {
         }
       }
     });
-  }, [certificateUrls, shopImageUrls, bannerUrl, profileUrl]);
+  }, [shopImageUrls, bannerUrl, profileUrl]);
 
   const openViewerAt = useCallback((imgs: string[], idx: number) => {
     const list = Array.isArray(imgs) ? imgs.filter(Boolean) : [];
@@ -175,24 +156,22 @@ export default function BuyerViewProfileScreen() {
 
   const fetchVendor = useCallback(async () => {
     if (vendorId == null) {
-      setMissingParam(true);
+      setLoading(false);
       setVendor(null);
       return;
     }
 
     try {
-      setMissingParam(false);
       setLoading(true);
       const row = await getBuyerVendorProfile(vendorId);
       setVendor(row);
-      dispatch(setSelectedVendor(toSelectedVendor(row)));
     } catch (error) {
       Alert.alert("Load error", errorMessage(error, "Could not load vendor."));
       setVendor(null);
     } finally {
       setLoading(false);
     }
-  }, [vendorId, dispatch]);
+  }, [vendorId]);
 
   const fetchReviewData = useCallback(async () => {
     if (vendorId == null) {
@@ -226,124 +205,58 @@ export default function BuyerViewProfileScreen() {
     }, [fetchVendor, fetchReviewData]),
   );
 
-  return (
-    <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.headerRow}>
-          <Text style={styles.title}>Vendor Profile</Text>
-
-          <Pressable
-            onPress={() => router.back()}
-            style={({ pressed }) => [
-              styles.linkBtn,
-              pressed ? styles.pressed : null,
-            ]}
-          >
-            <Text style={styles.linkText}>Close</Text>
-          </Pressable>
-        </View>
-
-        {missingParam ? (
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Missing vendorId</Text>
-            <Text style={styles.meta} selectable>
-              Open this screen with:
-              {"\n"}• /(buyer)/view-profile?vendorId=15
-            </Text>
-          </View>
-        ) : null}
-
-        {!!loading && (
-          <View style={styles.loadingRow}>
-            <ActivityIndicator />
-            <Text style={styles.loadingText}>Loading vendor...</Text>
-          </View>
-        )}
-
-        {!!bannerUrl ? (
-          <Pressable
-            onPress={() => openViewerAt([bannerUrl], 0)}
-            style={({ pressed }) => [
-              styles.mediaBlock,
-              pressed ? styles.pressed : null,
-            ]}
-          >
-            <View style={styles.heroWrap}>
-              <Image source={{ uri: bannerUrl }} style={styles.heroImage} />
-            </View>
-          </Pressable>
-        ) : null}
-
-        <View style={styles.card}>
-          <View style={styles.profileRow}>
-            <View style={styles.avatarWrap}>
-              {profileUrl ? (
-                <Pressable
-                  onPress={() => openViewerAt([profileUrl], 0)}
-                  style={({ pressed }) => [
-                    styles.avatarPress,
-                    pressed ? styles.pressed : null,
-                  ]}
-                >
-                  <Image
-                    source={{ uri: profileUrl }}
-                    style={styles.avatarImg}
-                  />
-                </Pressable>
-              ) : (
-                <View style={styles.avatarFallback}>
-                  <Text style={styles.avatarFallbackText}>
-                    {(vendor?.shop_name || vendor?.name || "V")
-                      .trim()
-                      .slice(0, 1)
-                      .toUpperCase()}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            <View style={styles.headerInfo}>
-              <Text style={styles.nameText} numberOfLines={1}>
-                {displayText(vendor?.name)}
-              </Text>
-              <Text style={styles.shopText} numberOfLines={1}>
-                {displayText(vendor?.shop_name)}
-              </Text>
-              <Text style={styles.statusText} numberOfLines={1}>
-                Status: {displayText(vendor?.status)}
-              </Text>
-            </View>
-          </View>
-
-          <BuyerProfileField label="WhatsApp mobile" value={vendor?.mobile} />
-          <BuyerProfileField
-            label="Additional mobiles"
-            value={joinOrDash(vendor?.additional_mobile_numbers)}
-          />
-          <BuyerProfileField
-            label="Primary landline"
-            value={vendor?.landline}
-          />
-          <BuyerProfileField
-            label="Additional landlines"
-            value={joinOrDash(vendor?.additional_landline_numbers)}
-          />
-          <BuyerProfileField label="Email" value={vendor?.email} />
-          <BuyerProfileField label="Address" value={vendor?.address} />
-
-          {!!String(vendor?.location_url ?? "").trim() ? (
-            <Pressable
-              onPress={() => openExternal(String(vendor?.location_url))}
-              style={({ pressed }) => [
-                styles.linkBtnInline,
-                pressed ? styles.pressed : null,
-              ]}
-            >
-              <Text style={styles.linkText}>Open Location</Text>
+  const header = (
+    <View style={{ gap: 14 }}>
+      <View style={shop.between}>
+        <ShopIcon name="arrow-left" label="Back" onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/shops")} />
+        <AppText variant="caption" style={shop.eyebrow}>Meet the maker</AppText>
+        <View style={{ width: 44 }} />
+      </View>
+      {!!bannerUrl && <Pressable accessibilityRole="button" accessibilityLabel="View shop banner"
+        onPress={() => openViewerAt([bannerUrl], 0)}>
+        <Image source={{ uri: bannerUrl }} style={{ width: "100%", height: 155, borderRadius: 18 }} />
+      </Pressable>}
+      {!!vendor && <>
+        <View style={shop.row}>
+          <View style={styles.avatarWrap}>
+          {profileUrl ? (
+            <Pressable style={styles.avatarPress} accessibilityRole="button" accessibilityLabel="View shop photo" onPress={() => openViewerAt([profileUrl], 0)}>
+              <Image source={{ uri: profileUrl }} style={styles.avatarImg} />
             </Pressable>
-          ) : null}
+          ) : <View style={styles.avatarFallback}>
+            <AppText variant="subheading" style={{ color: "white" }}>{vendor.shop_name?.trim()[0]?.toUpperCase() || "K"}</AppText>
+          </View>}
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText variant="heading" accessibilityRole="header" style={shop.headline}>{displayText(vendor.shop_name)}</AppText>
+            <AppText variant="caption" style={ui.muted}>
+              {reviewSummary?.review_count ? `★ ${Number(reviewSummary.average_rating).toFixed(1)} · ${reviewSummary.review_count} reviews` : "No reviews yet"}
+            </AppText>
+          </View>
         </View>
+        <View style={shop.row}>
+          {["Collection", "About & reviews"].map((label, i) => (
+            <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: about === !!i }}
+              onPress={() => setAbout(!!i)} style={[shop.pill, about === !!i && shop.selected]}>
+              <AppText variant="label">{label}</AppText>
+            </Pressable>
+          ))}
+        </View>
+      </>}
+    </View>
+  );
 
+  return (
+    <View style={ui.screen}>
+      {!vendor ? (
+        <View style={shop.page}>
+          {header}
+          {loading ? <AppLoading label="Opening shop…" /> : vendorId ?
+            <AppButton label="Retry loading shop" onPress={fetchVendor} /> : <AppText>Shop unavailable.</AppText>}
+        </View>
+      ) : !about ? <Catalogue vendorId={vendor.id} intro={header} /> : (
+        <ScrollView contentContainerStyle={shop.page}>
+          {header}
         <ReviewSummaryCard
           title="Ratings & Reviews"
           averageRating={reviewSummary?.average_rating ?? null}
@@ -380,39 +293,8 @@ export default function BuyerViewProfileScreen() {
           ) : null}
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Certificates</Text>
-          {certificateUrls.length ? (
-            <>
-              <Text style={styles.meta}>
-                Tap any certificate to view full screen.
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={styles.thumbRow}>
-                  {certificateUrls.map((u, idx) => (
-                    <Pressable
-                      key={`${u}-${idx}`}
-                      onPress={() => openViewerAt(certificateUrls, idx)}
-                      style={({ pressed }) => [
-                        styles.thumbWrap,
-                        pressed ? styles.pressed : null,
-                      ]}
-                    >
-                      <Image source={{ uri: u }} style={styles.thumb} />
-                    </Pressable>
-                  ))}
-                </View>
-              </ScrollView>
-            </>
-          ) : (
-            <Text style={styles.empty}>—</Text>
-          )}
-        </View>
-
-        <View style={styles.card}>
+        {!!shopImageUrls.length && <View style={styles.card}>
           <Text style={styles.sectionTitle}>Shop Images</Text>
-          {shopImageUrls.length ? (
-            <>
               <Text style={styles.meta}>
                 Tap any image to view full screen.
               </Text>
@@ -432,23 +314,17 @@ export default function BuyerViewProfileScreen() {
                   ))}
                 </View>
               </ScrollView>
-            </>
-          ) : (
-            <Text style={styles.empty}>—</Text>
-          )}
-        </View>
+        </View>}
 
-        <View style={styles.card}>
+        {!!shopVideoUrls.length && <View style={styles.card}>
           <Text style={styles.sectionTitle}>Shop Videos</Text>
 
-          {shopVideoUrls.length ? (
-            <>
               {!!selectedVideoUrl ? (
                 <View style={styles.videoBox}>
                   <VideoView
                     player={player}
                     style={styles.video}
-                    allowsFullscreen
+                    fullscreenOptions={{ enable: true }}
                     allowsPictureInPicture
                   />
                 </View>
@@ -476,34 +352,9 @@ export default function BuyerViewProfileScreen() {
                   ))}
                 </View>
               </ScrollView>
-            </>
-          ) : (
-            <Text style={styles.empty}>—</Text>
-          )}
-        </View>
-
-        <View style={[styles.card, styles.metaCard]}>
-          <Text style={styles.sectionTitle}>Meta</Text>
-
-          <View style={styles.metaRow}>
-            <Text style={styles.label}>Vendor ID</Text>
-            <Text style={styles.value}>{displayText(vendor?.id)}</Text>
-          </View>
-
-          <View style={styles.metaRowSpaced}>
-            <Text style={styles.label}>Created</Text>
-            <Text style={styles.value}>
-              {vendor?.created_at
-                ? new Date(vendor.created_at).toLocaleDateString(undefined, {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })
-                : "—"}
-            </Text>
-          </View>
-        </View>
-      </ScrollView>
+        </View>}
+        </ScrollView>
+      )}
 
       <Modal
         visible={viewerVisible}

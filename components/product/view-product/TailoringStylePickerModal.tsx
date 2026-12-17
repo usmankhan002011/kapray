@@ -30,7 +30,65 @@ type Props = {
   };
 };
 
-export default function TailoringStylePickerModal({
+const Chip = ({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) => (
+  <Pressable
+    onPress={onPress}
+    style={[
+      styles.chip,
+      active && styles.chipActive,
+    ]}
+  >
+    <Text
+      style={[
+        styles.chipText,
+        active && styles.chipTextActive,
+      ]}
+    >
+      {label}
+    </Text>
+  </Pressable>
+);
+
+const Section = ({
+  title,
+  data,
+  value,
+  setter,
+}: {
+  title: string;
+  data: string[];
+  value?: string;
+  setter: (v: string) => void;
+}) => (
+  <View style={styles.section}>
+    <Text style={styles.sectionTitle}>{title}</Text>
+
+    <View style={styles.rowWrap}>
+      {data.map((item) => (
+        <Chip
+          key={item}
+          label={item}
+          active={value === item}
+          onPress={() => setter(item)}
+        />
+      ))}
+    </View>
+  </View>
+);
+
+export default function TailoringStylePickerModal(props: Props) {
+  return props.visible ? <StylePicker {...props} /> : null;
+}
+
+function StylePicker({
   visible,
   onClose,
   onApply,
@@ -43,68 +101,6 @@ export default function TailoringStylePickerModal({
   );
   const [trouser, setTrouser] = React.useState<string | undefined>(
     selected?.trouser
-  );
-
-  React.useEffect(() => {
-    if (visible) {
-      setNeck(selected?.neck);
-      setSleeve(selected?.sleeve);
-      setTrouser(selected?.trouser);
-    }
-  }, [visible]);
-
-  const Chip = ({
-    label,
-    active,
-    onPress,
-  }: {
-    label: string;
-    active: boolean;
-    onPress: () => void;
-  }) => (
-    <Pressable
-      onPress={onPress}
-      style={[
-        styles.chip,
-        active && styles.chipActive,
-      ]}
-    >
-      <Text
-        style={[
-          styles.chipText,
-          active && styles.chipTextActive,
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-
-  const Section = ({
-    title,
-    data,
-    value,
-    setter,
-  }: {
-    title: string;
-    data: string[];
-    value?: string;
-    setter: (v: string) => void;
-  }) => (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-
-      <View style={styles.rowWrap}>
-        {data.map((item) => (
-          <Chip
-            key={item}
-            label={item}
-            active={value === item}
-            onPress={() => setter(item)}
-          />
-        ))}
-      </View>
-    </View>
   );
 
   return (

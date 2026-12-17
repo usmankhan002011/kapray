@@ -42,7 +42,7 @@ export default function OriginCityScreen() {
   const selected = useAppSelector((s) => s.filters.originCityIds);
 
   const [items, setItems] = useState<OriginCityItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -52,8 +52,6 @@ export default function OriginCityScreen() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setErr(null);
 
     getOriginCities()
       .then((res) => {

@@ -40,6 +40,56 @@ type Props = {
   resolvePublicUrl: (path: string | null | undefined) => string | null;
 };
 
+const SelectPill = ({
+  styles,
+  stylesVars,
+  label,
+  selected,
+  disabled,
+  onPress,
+}: {
+  styles: Props["styles"];
+  stylesVars: Props["stylesVars"];
+  label: string;
+  selected: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) => {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.linkBtnInline,
+        {
+          minHeight: 34,
+          paddingVertical: 7,
+          paddingHorizontal: 10,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: selected ? stylesVars.blue : "#D7E3FF",
+          backgroundColor: selected ? stylesVars.blue : "#EEF4FF",
+          opacity: disabled ? 0.5 : 1,
+        },
+        pressed ? styles.pressed : null,
+      ]}
+    >
+      <Text
+        style={[
+          styles.linkText,
+          {
+            fontSize: 12,
+            fontWeight: "700",
+            color: selected ? "#FFFFFF" : stylesVars.blue,
+          },
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+};
+
 export default function ViewProductTailoringSection({
   styles,
   stylesVars,
@@ -66,58 +116,14 @@ export default function ViewProductTailoringSection({
   setCustomTailoringNote,
   resolvePublicUrl,
 }: Props) {
-  const SelectPill = ({
-    label,
-    selected,
-    disabled,
-    onPress,
-  }: {
-    label: string;
-    selected: boolean;
-    disabled?: boolean;
-    onPress: () => void;
-  }) => {
-    return (
-      <Pressable
-        onPress={onPress}
-        disabled={disabled}
-        style={({ pressed }) => [
-          styles.linkBtnInline,
-          {
-            minHeight: 34,
-            paddingVertical: 7,
-            paddingHorizontal: 10,
-            borderRadius: 999,
-            borderWidth: 1,
-            borderColor: selected ? stylesVars.blue : "#D7E3FF",
-            backgroundColor: selected ? stylesVars.blue : "#EEF4FF",
-            opacity: disabled ? 0.5 : 1,
-          },
-          pressed ? styles.pressed : null,
-        ]}
-      >
-        <Text
-          style={[
-            styles.linkText,
-            {
-              fontSize: 12,
-              fontWeight: "700",
-              color: selected ? "#FFFFFF" : stylesVars.blue,
-            },
-          ]}
-        >
-          {label}
-        </Text>
-      </Pressable>
-    );
-  };
-
   return (
     <View style={{ marginTop: 12 }}>
       <Text style={styles.label}>Do you want stitching?</Text>
 
       <View style={{ flexDirection: "row", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
         <SelectPill
+          styles={styles}
+          stylesVars={stylesVars}
           label={`Yes${tailoringEligible ? ` • +PKR ${tailoringCostPkr}` : ""}`}
           selected={buyerWantsTailoring}
           disabled={!tailoringEligible}
@@ -134,6 +140,10 @@ export default function ViewProductTailoringSection({
         />
 
         <SelectPill
+
+          styles={styles}
+
+          stylesVars={stylesVars}
           label="No"
           selected={!buyerWantsTailoring}
           onPress={() => setBuyerWantsTailoring(false)}
@@ -293,6 +303,8 @@ export default function ViewProductTailoringSection({
                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
                       {activeNeckOptions.map((item) => (
                         <SelectPill
+                          styles={styles}
+                          stylesVars={stylesVars}
                           key={`neck-${item}`}
                           label={item}
                           selected={selectedNeckStyle === item}
@@ -313,6 +325,8 @@ export default function ViewProductTailoringSection({
                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
                       {activeSleeveOptions.map((item) => (
                         <SelectPill
+                          styles={styles}
+                          stylesVars={stylesVars}
                           key={`sleeve-${item}`}
                           label={item}
                           selected={selectedSleeveStyle === item}
@@ -346,6 +360,8 @@ export default function ViewProductTailoringSection({
                         >
                           {activeTrouserOptions.map((item) => (
                             <SelectPill
+                              styles={styles}
+                              stylesVars={stylesVars}
                               key={`trouser-${item}`}
                               label={item}
                               selected={selectedTrouserStyle === item}

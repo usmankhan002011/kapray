@@ -17,6 +17,44 @@ type Props = {
   onClose?: () => void;
 };
 
+const DuolingoSelectPanel: React.FC<{
+  options: SelectOption[];
+  selectedKeys: Set<string>;
+  onToggle: (selected: string) => void;
+}> = ({ options, selectedKeys, onToggle }) => (
+  <View style={styles.duoPanel}>
+    {options.map((opt) => {
+      const isSelected = selectedKeys.has(opt.key);
+
+      return (
+        <Pressable
+          key={opt.key}
+          style={[styles.duoOption, isSelected && styles.duoSelected]}
+          onPress={() => onToggle(opt.key)}
+        >
+          <View style={styles.iconWrap}>
+            {opt.icon ? (
+              <Image
+                source={{ uri: opt.icon }}
+                style={styles.iconImg}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={styles.iconFallback}>
+                <Text style={styles.iconFallbackText}>No Image</Text>
+              </View>
+            )}
+          </View>
+
+          <Text style={[styles.duoLabel, isSelected && styles.duoSelectedLabel]}>
+            {opt.label}
+          </Text>
+        </Pressable>
+      );
+    })}
+  </View>
+);
+
 export default function Wizard({ onClose }: Props) {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -64,44 +102,6 @@ export default function Wizard({ onClose }: Props) {
       return Array.from(next);
     });
   }
-
-  const DuolingoSelectPanel: React.FC<{
-    options: SelectOption[];
-    selectedKeys: Set<string>;
-    onToggle: (selected: string) => void;
-  }> = ({ options, selectedKeys, onToggle }) => (
-    <View style={styles.duoPanel}>
-      {options.map((opt) => {
-        const isSelected = selectedKeys.has(opt.key);
-
-        return (
-          <Pressable
-            key={opt.key}
-            style={[styles.duoOption, isSelected && styles.duoSelected]}
-            onPress={() => onToggle(opt.key)}
-          >
-            <View style={styles.iconWrap}>
-              {opt.icon ? (
-                <Image
-                  source={{ uri: opt.icon }}
-                  style={styles.iconImg}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View style={styles.iconFallback}>
-                  <Text style={styles.iconFallbackText}>No Image</Text>
-                </View>
-              )}
-            </View>
-
-            <Text style={[styles.duoLabel, isSelected && styles.duoSelectedLabel]}>
-              {opt.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
 
   return (
     <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
