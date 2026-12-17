@@ -12,7 +12,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import {
   apColors,
@@ -83,8 +83,7 @@ export default function WizardScaffold({
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
-          enableOnAndroid
-          extraScrollHeight={12}
+          bottomOffset={12}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>

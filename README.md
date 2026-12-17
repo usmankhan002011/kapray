@@ -1,13 +1,16 @@
-# Welcome to your Expo app 👋
+# Kapray
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+See [iOS setup on a Mac](docs/ios.md) and [Android signing and build environments](docs/android.md).
+Copy `.env.example` to `.env.local` and add the Supabase staging publishable key before starting Expo.
+
+Kapray uses [Expo SDK 58](https://expo.dev/changelog/sdk-58), React Native 0.88 and React 19.3. Use Node 22.13 or newer in the Node 22 series and npm. Rebuild your development client when upgrading from SDK 52.
 
 ## Get started
 
 1. Install dependencies
 
    ```bash
-   npm install
+   npm ci
    ```
 
 2. Start the app
@@ -25,41 +28,32 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
-## Shared typography
+## Shared UI design system
 
-Fonts load once in `app/_layout.tsx`. Use `AppText` for new text and
-`AppTextInput` for inputs:
+Use `palette`, `radii` and `ui` from `constants/theme.ts`. The existing buyer and
+product styles share these values. Fonts load once in `app/_layout.tsx`.
+`constants/typography.ts` defines DM Serif Display headings and Manrope controls.
+Use `fontFamilies.bold` for a heavier custom font.
 
 ```tsx
+import { View } from "react-native";
+import { ui } from "@/constants/theme";
+import { AppButton } from "@/components/ui/AppButton";
+import { AppField } from "@/components/ui/AppField";
 import { AppText } from "@/components/ui/AppText";
-import { AppTextInput } from "@/components/ui/AppTextInput";
 
-<AppText variant="heading" accessibilityRole="header">Welcome to Kapray</AppText>
-<AppText>Discover something beautiful.</AppText>
-<AppText variant="label">Email address</AppText>
-<AppTextInput
-  placeholder="you@example.com"
-  accessibilityLabel="Email address"
-  keyboardType="email-address"
-  autoCapitalize="none"
-  value={email}
-  onChangeText={setEmail}
-/>
+<View style={ui.card}>
+  <AppText variant="heading" accessibilityRole="header">Sign in</AppText>
+  <AppField label="Email address" keyboardType="email-address" autoCapitalize="none"
+    value={email} onChangeText={setEmail} error={emailError} />
+  <AppButton label="Continue" loading={busy} onPress={submit} />
+</View>
 ```
 
-`AppText` variants: `display`, `heading`, `subheading`, `body` (default),
-`emphasis`, `label`, `button`, `caption`, and `accent` (italic serif).
-Headings use DM Serif Display; body text, labels, buttons, and inputs use Manrope.
-Native text props, refs, font scaling, and custom `style` values remain available.
-
-Font families, sizes, line heights, and letter spacing live in
-`constants/typography.ts`. For a custom weight, use a family such as
-`fontFamilies.bold` rather than adding `fontWeight` to a custom font.
-Input font family, weight, style, and letter spacing are standardized; input
-size, color, spacing, and layout remain customizable through `style`.
-
-Existing `AppTextInput` consumers pick up Manrope automatically. Other existing
-`Text` and `ThemedText` usages can be migrated to `AppText` screen by screen.
+`AppField` wraps `AppTextInput` and adds focus, errors and password visibility.
+Use `AppTextInput` directly for custom layouts and refs. `AppButton` supports
+primary, secondary and link actions. Use `AppLoading` for page feedback and
+mount `AppModal` while open. `KaprayBrand` renders the shared wordmark.
 
 ## Get a fresh project
 
@@ -507,7 +501,7 @@ no placeholders. keeep the screen contents merged. no styling at this stage. kee
 
 ---
 
-Principle: Styles Standard
+Historical style notes from May 2026 (superseded by Shared UI design system above)
 
 Use ViewProduct styles as the single source of truth.
 

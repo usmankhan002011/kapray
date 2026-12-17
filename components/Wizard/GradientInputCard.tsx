@@ -1,7 +1,7 @@
 // File: components/stupid/GradientInputCard.tsx
 
 import React, { forwardRef } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, type TextInputInstance, View } from "react-native";
 
 import {
   apColors,
@@ -17,7 +17,7 @@ interface GradientInputCardProps extends AppTextInputProps {
   children?: React.ReactNode;
 }
 
-const GradientInputCard = forwardRef<TextInput, GradientInputCardProps>(
+const GradientInputCard = forwardRef<TextInputInstance, GradientInputCardProps>(
   ({ children, style, ...textInputProps }, ref) => {
     return (
       <View style={styles.card}>

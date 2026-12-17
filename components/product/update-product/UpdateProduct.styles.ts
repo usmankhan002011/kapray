@@ -7,30 +7,7 @@ import {
   apRadii,
 } from "@/components/product/addProductStyles";
 
-export const stylesVars = {
-  bg: apColors.bg,
-  cardBg: apColors.card,
-  border: apColors.border,
-  borderSoft: apColors.borderSoft,
-  blue: apColors.blue,
-  blueSoft: apColors.blueSoft,
-  text: apColors.text,
-  subText: apColors.subText,
-  mutedText: apColors.muted,
-  placeholder: "#94A3B8",
-  danger: apColors.danger,
-  dangerSoft: "#FEF2F2",
-  dangerBorder: "#FCA5A5",
-  warning: apColors.warning,
-  warningSoft: apColors.warningSoft,
-  warningBorder: "#FED7AA",
-  success: apColors.success,
-  successSoft: apColors.successSoft,
-  successBorder: "#BBF7D0",
-  overlayDark: "rgba(0,0,0,0.58)",
-  white: apColors.white,
-  black: "#000000",
-};
+export const stylesVars = apColors;
 
 export const styles = StyleSheet.create({
   screen: {
@@ -66,7 +43,7 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -126,7 +103,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: apRadii.pill,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     alignItems: "center",
     justifyContent: "center",
@@ -171,7 +148,7 @@ export const styles = StyleSheet.create({
   actionButtonSecondary: {
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -228,7 +205,7 @@ export const styles = StyleSheet.create({
     marginTop: 12,
     borderRadius: apRadii.card,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     padding: 12,
   },
@@ -271,7 +248,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: "dashed",
     borderColor: stylesVars.borderSoft,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: stylesVars.bg,
     padding: 14,
     gap: 8,
   },
@@ -295,7 +272,7 @@ export const styles = StyleSheet.create({
     marginTop: 10,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     padding: 14,
   },
@@ -321,7 +298,7 @@ export const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -397,7 +374,7 @@ export const styles = StyleSheet.create({
   },
 
   deliveryChoiceOn: {
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
   },
 
@@ -447,7 +424,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: stylesVars.border,
     borderRadius: apRadii.card,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: stylesVars.bg,
     padding: 10,
   },
 
@@ -540,7 +517,7 @@ export const styles = StyleSheet.create({
 
   revisionRecordPill: {
     borderColor: stylesVars.border,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: stylesVars.bg,
   },
 
   saleRecordPillText: {
@@ -610,7 +587,7 @@ export const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
   },
 
   madeOnOrderText: {
@@ -834,7 +811,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     alignItems: "center",
     justifyContent: "center",
@@ -866,7 +843,7 @@ export const styles = StyleSheet.create({
   },
 
   serviceEditCardOn: {
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.white,
   },
 
@@ -916,7 +893,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     alignItems: "center",
     justifyContent: "center",
@@ -1040,7 +1017,7 @@ export const styles = StyleSheet.create({
     gap: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     padding: 12,
   },
@@ -1077,8 +1054,8 @@ export const styles = StyleSheet.create({
   appendBox: {
     marginTop: 14,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
-    backgroundColor: "#F8FAFC",
+    borderColor: stylesVars.blueBorder,
+    backgroundColor: stylesVars.bg,
     borderRadius: 14,
     padding: 12,
   },
@@ -1113,7 +1090,7 @@ export const styles = StyleSheet.create({
     minHeight: 42,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     alignItems: "center",
     justifyContent: "center",

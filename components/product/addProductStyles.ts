@@ -1,5 +1,6 @@
 import { Platform, StyleSheet, type TextStyle } from "react-native";
-import { appInputTextStyle } from "@/components/ui/AppTextInput";
+import { radii as apRadii, screenColors as apColors, ui } from "@/constants/theme";
+import { appInputTextStyle, fontFamilies, typography } from "@/constants/typography";
 
 export const apFontFamily = Platform.select({
   ios: "System",
@@ -7,33 +8,7 @@ export const apFontFamily = Platform.select({
   default: "System",
 });
 
-export const apRadii = {
-  card: 8,
-  control: 10,
-  pill: 999,
-};
-
-export const apColors = {
-  bg: "#F8FAFC",
-  card: "#FFFFFF",
-
-  blue: "#2563EB",
-  blueSoft: "#EEF4FF",
-  blueLabel: "#0F172A",
-
-  text: "#0F172A",
-  muted: "#64748B",
-  subText: "#475569",
-  border: "#E5E7EB",
-  borderSoft: "#E5E7EB",
-
-  danger: "#B42318",
-  success: "#166534",
-  successSoft: "#F0FDF4",
-  warning: "#B45309",
-  warningSoft: "#FFF7ED",
-  white: "#FFFFFF"
-};
+export { apColors, apRadii };
 
 export const apSpacing = {
   pagePad: 16,
@@ -46,10 +21,7 @@ export const apInputTextStyle: TextStyle = {
 };
 
 export const apStyles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: apColors.bg
-  },
+  screen: ui.screen,
 
   content: {
     flexGrow: 1,
@@ -98,55 +70,24 @@ export const apStyles = StyleSheet.create({
   progressTextOn: {
     color: apColors.blue,
     fontSize: 11,
-    fontWeight: "800"
+    fontFamily: fontFamilies.bold
   },
 
   progressText: {
-    fontFamily: apFontFamily,
+    fontFamily: fontFamilies.bold,
     fontSize: 9,
-    fontWeight: "700",
     color: apColors.muted,
     letterSpacing: 0
   },
 
-  card: {
-    marginTop: 14,
-    borderRadius: apRadii.card,
-    borderWidth: 1,
-    borderColor: apColors.border,
-    backgroundColor: apColors.card,
-    padding: 18,
-    marginBottom: apSpacing.blockGap
-  },
-
-  title: {
-    fontSize: 18,
-    fontWeight: "700",
-    fontFamily: apFontFamily,
-    color: apColors.text
-  },
-
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    fontFamily: apFontFamily,
-    color: apColors.text,
-    lineHeight: 20
-  },
-
-  subtitle: {
-    marginTop: 6,
-    fontSize: 14,
-    fontWeight: "500",
-    fontFamily: apFontFamily,
-    color: apColors.muted,
-    lineHeight: 20
-  },
+  card: { ...ui.card, gap: 0, marginTop: 14, marginBottom: apSpacing.blockGap },
+  title: { ...typography.subheading, color: apColors.text },
+  sectionTitle: { ...typography.emphasis, color: apColors.text },
+  subtitle: { ...typography.label, color: apColors.muted, marginTop: 6 },
 
   label: {
     fontSize: 13,
-    fontWeight: "700",
-    fontFamily: apFontFamily,
+    fontFamily: fontFamilies.bold,
     color: apColors.text,
     letterSpacing: 0
   },
@@ -154,9 +95,8 @@ export const apStyles = StyleSheet.create({
   metaHint: {
     marginTop: 10,
     color: apColors.muted,
-    fontWeight: "500",
     fontSize: 13,
-    fontFamily: apFontFamily,
+    fontFamily: fontFamilies.medium,
     lineHeight: 18
   },
 
@@ -181,8 +121,7 @@ export const apStyles = StyleSheet.create({
     marginTop: 6,
     color: apColors.subText,
     fontSize: 12,
-    fontWeight: "500",
-    fontFamily: apFontFamily,
+    fontFamily: fontFamilies.medium,
     lineHeight: 16
   },
 
@@ -193,24 +132,22 @@ export const apStyles = StyleSheet.create({
     borderRadius: apRadii.control,
     backgroundColor: apColors.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: apColors.blueBorder,
     alignItems: "center",
     justifyContent: "center"
   },
 
   linkText: {
     color: apColors.blue,
-    fontWeight: "700",
-    fontFamily: apFontFamily,
+    fontFamily: fontFamilies.bold,
     fontSize: 14
   },
 
   warn: {
     marginTop: 10,
     color: apColors.muted,
-    fontWeight: "500",
     fontSize: 13,
-    fontFamily: apFontFamily,
+    fontFamily: fontFamilies.medium,
     lineHeight: 18
   },
 
@@ -219,47 +156,21 @@ export const apStyles = StyleSheet.create({
     gap: 10
   },
 
-  primaryBtn: {
-    marginTop: 14,
-    minHeight: 48,
-    borderRadius: apRadii.control,
-    paddingVertical: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: apColors.blue
-  },
+  primaryBtn: { ...ui.control, ...ui.primary, marginTop: 14 },
   primaryBtnDisabled: { opacity: 0.5 },
-  primaryText: {
-    color: "#fff",
-    fontWeight: "700",
-    fontFamily: apFontFamily,
-    fontSize: 14
-  },
-
+  primaryText: { ...typography.label, fontFamily: fontFamilies.bold, color: apColors.white },
   secondaryBtn: {
-    minHeight: 48,
-    borderRadius: apRadii.control,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    backgroundColor: apColors.blueSoft,
-    borderWidth: 1,
-    borderColor: "#D7E3FF",
-    alignItems: "center",
-    justifyContent: "center"
+    ...ui.control, paddingHorizontal: 14, backgroundColor: apColors.blueSoft,
+    borderWidth: 1, borderColor: apColors.blueBorder,
   },
-  secondaryText: {
-    color: apColors.blue,
-    fontWeight: "700",
-    fontFamily: apFontFamily,
-    fontSize: 14
-  },
+  secondaryText: { ...typography.label, fontFamily: fontFamilies.bold, color: apColors.blue },
 
   dangerBtn: {
     minHeight: 48,
     borderRadius: apRadii.control,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    backgroundColor: "#fff",
+    backgroundColor: apColors.white,
     borderWidth: 1,
     borderColor: apColors.border,
     alignItems: "center",
@@ -267,8 +178,7 @@ export const apStyles = StyleSheet.create({
   },
   dangerText: {
     color: apColors.danger,
-    fontWeight: "700",
-    fontFamily: apFontFamily,
+    fontFamily: fontFamilies.bold,
     fontSize: 14
   },
 
@@ -280,8 +190,7 @@ export const apStyles = StyleSheet.create({
   },
   loadingText: {
     color: apColors.muted,
-    fontWeight: "600",
-    fontFamily: apFontFamily,
+    fontFamily: fontFamilies.semiBold,
     fontSize: 13
   },
 
@@ -315,7 +224,7 @@ export const apStyles = StyleSheet.create({
     borderRadius: apRadii.control,
     paddingHorizontal: 14,
     paddingVertical: 14,
-    backgroundColor: "#fff"
+    backgroundColor: apColors.white
   },
 
   segmentOn: {
@@ -327,8 +236,7 @@ export const apStyles = StyleSheet.create({
 
   segmentText: {
     color: apColors.text,
-    fontWeight: "700",
-    fontFamily: apFontFamily,
+    fontFamily: fontFamilies.bold,
     fontSize: 14
   },
 
@@ -339,7 +247,7 @@ export const apStyles = StyleSheet.create({
   footer: {
     borderTopWidth: 1,
     borderTopColor: apColors.border,
-    backgroundColor: "rgba(248,250,252,0.98)",
+    backgroundColor: apColors.bg,
     paddingHorizontal: apSpacing.pagePad,
     paddingTop: 10,
     paddingBottom: 16
@@ -354,8 +262,7 @@ export const apStyles = StyleSheet.create({
     color: apColors.muted,
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "600",
-    fontFamily: apFontFamily
+    fontFamily: fontFamilies.semiBold
   },
 
   footerHintWarn: {
@@ -375,7 +282,7 @@ export const apStyles = StyleSheet.create({
     borderRadius: apRadii.control,
     backgroundColor: apColors.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: apColors.blueBorder,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -406,8 +313,7 @@ export const apStyles = StyleSheet.create({
 
   sizeChipText: {
     fontSize: 13,
-    fontWeight: "800",
-    fontFamily: apFontFamily,
+    fontFamily: fontFamilies.bold,
     color: apColors.text
   },
 
@@ -419,18 +325,18 @@ export const apStyles = StyleSheet.create({
     marginTop: 12,
     borderRadius: apRadii.card,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: apColors.blueBorder,
     backgroundColor: apColors.blueSoft,
     padding: 12
   },
 
   noticeWarning: {
-    borderColor: "#FED7AA",
+    borderColor: apColors.warningBorder,
     backgroundColor: apColors.warningSoft
   },
 
   noticeSuccess: {
-    borderColor: "#BBF7D0",
+    borderColor: apColors.successBorder,
     backgroundColor: apColors.successSoft
   },
 
@@ -438,8 +344,7 @@ export const apStyles = StyleSheet.create({
     color: apColors.text,
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "800",
-    fontFamily: apFontFamily
+    fontFamily: fontFamilies.bold
   },
 
   noticeText: {
@@ -447,8 +352,7 @@ export const apStyles = StyleSheet.create({
     color: apColors.subText,
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "500",
-    fontFamily: apFontFamily
+    fontFamily: fontFamilies.medium
   },
 
   choiceDescription: {
@@ -456,8 +360,7 @@ export const apStyles = StyleSheet.create({
     color: apColors.subText,
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "500",
-    fontFamily: apFontFamily
+    fontFamily: fontFamilies.medium
   },
 
   pressed: { opacity: 0.82 }

@@ -1,6 +1,7 @@
 import { forwardRef } from "react";
-import { Text, type TextProps } from "react-native";
+import { Text, type TextInstance, type TextProps } from "react-native";
 
+import { palette } from "@/constants/theme";
 import {
   baseTextStyle,
   typography,
@@ -11,14 +12,14 @@ export type AppTextProps = TextProps & {
   variant?: AppTextVariant;
 };
 
-export const AppText = forwardRef<Text, AppTextProps>(function AppText(
+export const AppText = forwardRef<TextInstance, AppTextProps>(function AppText(
   { variant = "body", style, ...props },
   ref,
 ) {
   return (
     <Text
       ref={ref}
-      style={[baseTextStyle, typography[variant], style]}
+      style={[{ color: palette.text }, baseTextStyle, typography[variant], style]}
       {...props}
     />
   );

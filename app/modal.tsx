@@ -1,3 +1,4 @@
+import { screenColors as stylesVars } from "@/constants/theme";
 import { Link } from "expo-router";
 import { StyleSheet } from "react-native";
 
@@ -15,12 +16,6 @@ export default function ModalScreen() {
     </ThemedView>
   );
 }
-
-const stylesVars = {
-  bg: "#F8FAFC",
-  text: "#0F172A",
-  blue: "#2563EB"
-};
 
 const styles = StyleSheet.create({
   container: {

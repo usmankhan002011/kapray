@@ -5,7 +5,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 export type SelectOption = {
   key: string;
   label: string;
-  icon?: string; // URL
+  icon?: React.ComponentProps<typeof Ionicons>["name"];
 };
 
 interface SelectPanelProps {

@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import {
   TextInput,
+  type TextInputInstance,
   type TextInputProps,
 } from "react-native";
 
@@ -29,7 +30,14 @@ function cleanText(text: string, sanitizeText?: (text: string) => string) {
   return sanitizeText ? sanitizeText(text) : text;
 }
 
-export const AppTextInput = forwardRef<TextInput, AppTextInputProps>(
+function syncText(input: TextInputInstance | null, text: string) {
+  if (!input) return;
+  if (!text) input.clear();
+  else if ("value" in input) input.value = text; // React Native Web exposes the input element.
+  else input.setNativeProps({ text });
+}
+
+export const AppTextInput = forwardRef<TextInputInstance, AppTextInputProps>(
   function AppTextInput(
     {
       commitDelayMs = 90,
@@ -46,7 +54,7 @@ export const AppTextInput = forwardRef<TextInput, AppTextInputProps>(
     },
     ref,
   ) {
-    const inputRef = useRef<TextInput>(null);
+    const inputRef = useRef<TextInputInstance>(null);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const hasUncommittedTextRef = useRef(false);
     const initialText = cleanText(
@@ -55,7 +63,7 @@ export const AppTextInput = forwardRef<TextInput, AppTextInputProps>(
     );
     const textRef = useRef(initialText);
 
-    useImperativeHandle(ref, () => inputRef.current as TextInput);
+    useImperativeHandle(ref, () => inputRef.current as TextInputInstance);
 
     useEffect(() => {
       if (value === undefined || hasUncommittedTextRef.current) return;
@@ -65,7 +73,7 @@ export const AppTextInput = forwardRef<TextInput, AppTextInputProps>(
 
       textRef.current = next;
       if (textValueRef) textValueRef.current = next;
-      inputRef.current?.setNativeProps({ text: next });
+      syncText(inputRef.current, next);
     }, [sanitizeText, textValueRef, value]);
 
     useEffect(() => {
@@ -101,7 +109,7 @@ export const AppTextInput = forwardRef<TextInput, AppTextInputProps>(
       const next = cleanText(raw, sanitizeText);
 
       if (next !== raw) {
-        inputRef.current?.setNativeProps({ text: next });
+        syncText(inputRef.current, next);
       }
 
       textRef.current = next;
