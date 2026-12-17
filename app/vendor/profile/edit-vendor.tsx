@@ -11,16 +11,18 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type TextInputInstance,
   View,
   Dimensions,
   BackHandler,
   ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useCertificateUrls } from "@/hooks/useCertificateUrls";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setSelectedVendor } from "@/store/vendorSlice";
 import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system";
+import { File } from "expo-file-system";
 import { decode } from "base64-arraybuffer";
 import { optionStyles } from "@/components/ui/StandardFilterDisplay";
 import * as Location from "expo-location";
@@ -86,13 +88,6 @@ type VendorRow = {
   location?: string | null;
 };
 
-function prettyNameFromPicked(p: Picked, fallback: string) {
-  if (p.fileName && p.fileName.trim()) return p.fileName.trim();
-  const parts = (p.uri || "").split("/");
-  const last = parts[parts.length - 1];
-  return last || fallback;
-}
-
 function extFromUri(uri: string) {
   const clean = String(uri || "");
   const qIdx = clean.indexOf("?");
@@ -122,9 +117,7 @@ async function uploadToBucket(
   try {
     const contentType = file.mimeType || fallbackContentType;
 
-    const base64 = await FileSystem.readAsStringAsync(file.uri, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
+    const base64 = await new File(file.uri).base64();
     const buffer = decode(base64);
 
     const { data, error } = await uploadVendorProfileAsset({
@@ -155,30 +148,35 @@ const EMPTY_TAILORING_OPTIONS = {
   trouser: [] as string[],
 };
 
-const DEFAULT_TAILORING_OPTIONS = {
-  blouse_neck: [...BLOUSE_NECK_PATTERNS],
-  sleeves: [...BLOUSE_SLEEVE_PATTERNS],
-  trouser: [...TROUSER_STYLES],
-};
+const FieldHeader = ({
+  label,
+  onPress,
+}: {
+  label: string;
+  onPress: () => void;
+}) => <Text style={styles.fieldBtnBlue} onPress={onPress}>{label}</Text>;
 
 export default function EditVendorScreen() {
-  const router = useRouter();
-  const dispatch = useAppDispatch();
-
   const selectedVendor = useAppSelector((s) => s.vendor) as unknown as
     | VendorRow
     | null
     | undefined;
 
+  return <VendorForm key={selectedVendor?.id ?? "new"} selectedVendor={selectedVendor} />;
+}
+
+function VendorForm({ selectedVendor }: { selectedVendor?: VendorRow | null }) {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
   const vendorId = selectedVendor?.id ?? null;
 
   const [openTailoring, setOpenTailoring] = useState(false);
   const [openDyeing, setOpenDyeing] = useState(false);
   const [openExport, setOpenExport] = useState(false);
-  const [shopName, setShopName] = useState(selectedVendor?.shop_name ?? "");
-  const [ownerName, setOwnerName] = useState(selectedVendor?.name ?? "");
-  const [email, setEmail] = useState(selectedVendor?.email ?? "");
-  const [mobile, setMobile] = useState(selectedVendor?.mobile ?? "");
+  const shopName = selectedVendor?.shop_name ?? "";
+  const ownerName = selectedVendor?.name ?? "";
+  const email = selectedVendor?.email ?? "";
+  const mobile = selectedVendor?.mobile ?? "";
   const [additionalMobileText, setAdditionalMobileText] = useState(
     formatContactList(selectedVendor?.additional_mobile_numbers ?? null)
   );
@@ -203,22 +201,6 @@ export default function EditVendorScreen() {
   const [exportRegions, setExportRegions] = useState<string[]>(
     Array.isArray(selectedVendor?.export_regions) ? selectedVendor!.export_regions! : []
   );
-  const [tailoringOptions, setTailoringOptions] = useState<{
-    blouse_neck: string[];
-    sleeves: string[];
-    trouser: string[];
-  }>({
-    blouse_neck: Array.isArray(selectedVendor?.tailoring_options?.blouse_neck)
-      ? (selectedVendor?.tailoring_options?.blouse_neck as string[])
-      : [],
-    sleeves: Array.isArray(selectedVendor?.tailoring_options?.sleeves)
-      ? (selectedVendor?.tailoring_options?.sleeves as string[])
-      : [],
-    trouser: Array.isArray(selectedVendor?.tailoring_options?.trouser)
-      ? (selectedVendor?.tailoring_options?.trouser as string[])
-      : [],
-  });
-
   const [profilePath, setProfilePath] = useState<string | null>(
     selectedVendor?.profile_image_path ?? null
   );
@@ -235,51 +217,6 @@ export default function EditVendorScreen() {
     Array.isArray(selectedVendor?.shop_video_paths) ? selectedVendor!.shop_video_paths! : []
   );
 
-  useEffect(() => {
-    setShopName(selectedVendor?.shop_name ?? "");
-    setOwnerName(selectedVendor?.name ?? "");
-    setEmail(selectedVendor?.email ?? "");
-    setMobile(selectedVendor?.mobile ?? "");
-    setAdditionalMobileText(formatContactList(selectedVendor?.additional_mobile_numbers ?? null));
-    setLandline(selectedVendor?.landline ?? "");
-    setAdditionalLandlineText(
-      formatContactList(selectedVendor?.additional_landline_numbers ?? null)
-    );
-    setAddress((selectedVendor?.address ?? selectedVendor?.location ?? "") as any);
-    setLocationUrl(selectedVendor?.location_url ?? "");
-
-    setOffersDyeing(Boolean(selectedVendor?.offers_dyeing));
-    setOffersTailoring(Boolean(selectedVendor?.offers_tailoring));
-    setExportsEnabled(Boolean(selectedVendor?.exports_enabled));
-    setExportRegions(
-      Array.isArray(selectedVendor?.export_regions) ? selectedVendor!.export_regions! : []
-    );
-    setTailoringOptions({
-      blouse_neck: Array.isArray(selectedVendor?.tailoring_options?.blouse_neck)
-        ? (selectedVendor?.tailoring_options?.blouse_neck as string[])
-        : [],
-      sleeves: Array.isArray(selectedVendor?.tailoring_options?.sleeves)
-        ? (selectedVendor?.tailoring_options?.sleeves as string[])
-        : [],
-      trouser: Array.isArray(selectedVendor?.tailoring_options?.trouser)
-        ? (selectedVendor?.tailoring_options?.trouser as string[])
-        : [],
-    });
-
-    setProfilePath(selectedVendor?.profile_image_path ?? null);
-    setBannerPath(selectedVendor?.banner_path ?? null);
-    setCertificatePaths(
-      Array.isArray(selectedVendor?.certificate_paths) ? selectedVendor!.certificate_paths! : []
-    );
-    setShopImagePaths(
-      Array.isArray(selectedVendor?.shop_image_paths) ? selectedVendor!.shop_image_paths! : []
-    );
-    setShopVideoPaths(
-      Array.isArray(selectedVendor?.shop_video_paths) ? selectedVendor!.shop_video_paths! : []
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vendorId]);
-
   const [saving, setSaving] = useState(false);
   const [savingMedia, setSavingMedia] = useState(false);
   const [locLoading, setLocLoading] = useState(false);
@@ -293,10 +230,7 @@ export default function EditVendorScreen() {
   const profileUrl = useMemo(() => resolvePublicUrl(profilePath), [resolvePublicUrl, profilePath]);
   const bannerUrl = useMemo(() => resolvePublicUrl(bannerPath), [resolvePublicUrl, bannerPath]);
 
-  const certificateUrls = useMemo(
-    () => (certificatePaths ?? []).map((p) => resolvePublicUrl(p)).filter(Boolean) as string[],
-    [certificatePaths, resolvePublicUrl]
-  );
+  const certificateUrls = useCertificateUrls(certificatePaths);
   const shopImageUrls = useMemo(
     () => (shopImagePaths ?? []).map((p) => resolvePublicUrl(p)).filter(Boolean) as string[],
     [shopImagePaths, resolvePublicUrl]
@@ -410,29 +344,15 @@ export default function EditVendorScreen() {
     return () => {
       cancelled = true;
     };
-  }, [ensureVideoThumb, JSON.stringify(shopVideoUrls)]);
+  }, [ensureVideoThumb, shopVideoUrls]);
 
-  const [selectedVideoUrl, setSelectedVideoUrl] = useState<string>("");
+  const [requestedVideoUrl, setSelectedVideoUrl] = useState<string>("");
 
-  useEffect(() => {
-    if (!shopVideoUrls.length) {
-      setSelectedVideoUrl("");
-      return;
-    }
-    if (!selectedVideoUrl || !shopVideoUrls.includes(selectedVideoUrl)) {
-      setSelectedVideoUrl(shopVideoUrls[0]);
-    }
-  }, [JSON.stringify(shopVideoUrls), selectedVideoUrl]);
+  const selectedVideoUrl = shopVideoUrls.includes(requestedVideoUrl)
+    ? requestedVideoUrl
+    : shopVideoUrls[0] ?? "";
 
-  const player = useVideoPlayer(selectedVideoUrl || "");
-
-  useEffect(() => {
-    try {
-      if (player) player.loop = false;
-    } catch {
-      // ignore
-    }
-  }, [player]);
+  const player = useVideoPlayer(selectedVideoUrl || null);
 
   const videoTiles = useMemo(() => {
     return (shopVideoUrls ?? []).map((v, idx) => ({ videoUrl: v, idx }));
@@ -446,15 +366,15 @@ export default function EditVendorScreen() {
   const [openAddress, setOpenAddress] = useState(false);
   const [openLocation, setOpenLocation] = useState(false);
 
-  const ownerRef = useRef<TextInput>(null);
-  const emailRef = useRef<TextInput>(null);
-  const mobileRef = useRef<TextInput>(null);
-  const shopRef = useRef<TextInput>(null);
-  const landlineRef = useRef<TextInput>(null);
-  const addressRef = useRef<TextInput>(null);
-  const locationRef = useRef<TextInput>(null);
+  const ownerRef = useRef<TextInputInstance>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const mobileRef = useRef<TextInputInstance>(null);
+  const shopRef = useRef<TextInputInstance>(null);
+  const landlineRef = useRef<TextInputInstance>(null);
+  const addressRef = useRef<TextInputInstance>(null);
+  const locationRef = useRef<TextInputInstance>(null);
 
-  const focusSoon = (ref: React.RefObject<TextInput>) => {
+  const focusSoon = (ref: React.RefObject<TextInputInstance | null>) => {
     setTimeout(() => ref.current?.focus(), 50);
   };
 
@@ -509,14 +429,6 @@ export default function EditVendorScreen() {
     saving,
     savingMedia,
   ]);
-
-  const FieldHeader = ({
-    label,
-    onPress,
-  }: {
-    label: string;
-    onPress: () => void;
-  }) => <Text style={styles.fieldBtnBlue} onPress={onPress}>{label}</Text>;
 
   const setCurrentLocation = async () => {
     try {
@@ -584,12 +496,6 @@ export default function EditVendorScreen() {
       return;
     }
     if (savingMedia) return;
-
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Permission needed", "Please allow media library access.");
-      return;
-    }
 
     const isVideo = kind === "shop_video";
 
@@ -926,7 +832,6 @@ export default function EditVendorScreen() {
                 <Pressable
                   onPress={() => {
                     setOffersTailoring(true);
-                    setTailoringOptions(DEFAULT_TAILORING_OPTIONS);
                   }}
                   style={({ pressed }) => [
                     styles.choiceCard,
@@ -947,7 +852,6 @@ export default function EditVendorScreen() {
                 <Pressable
                   onPress={() => {
                     setOffersTailoring(false);
-                    setTailoringOptions(EMPTY_TAILORING_OPTIONS);
                   }}
                   style={({ pressed }) => [
                     styles.choiceCard,
@@ -1307,7 +1211,7 @@ export default function EditVendorScreen() {
                   <VideoView
                     player={player}
                     style={styles.video}
-                    allowsFullscreen
+                    fullscreenOptions={{ enable: true }}
                     allowsPictureInPicture
                   />
                 </View>

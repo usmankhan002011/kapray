@@ -7,7 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  type TextInput,
+  type TextInputInstance,
   View,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -89,7 +89,7 @@ export default function MadeOrderVariantEditor({
   onNameAutoFocused,
   onRemove,
 }: Props) {
-  const nameInputRef = useRef<TextInput>(null);
+  const nameInputRef = useRef<TextInputInstance>(null);
   const variantNo = safeInt(variant?.variant_no) || index + 1;
   const label =
     safeStr(variant?.label).replace(/^Variant\b/i, "Style") ||
@@ -151,17 +151,6 @@ export default function MadeOrderVariantEditor({
 
   async function pickImages() {
     try {
-      const permission =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-      if (!permission.granted) {
-        Alert.alert(
-          "Permission needed",
-          "Please allow photo access to add style images.",
-        );
-        return;
-      }
-
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
         allowsMultipleSelection: true,

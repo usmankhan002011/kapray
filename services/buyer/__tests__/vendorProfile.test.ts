@@ -16,7 +16,6 @@ describe("buyer vendor profile service", () => {
   it("loads a vendor and normalizes export regions", async () => {
     const vendor = {
       id: 7,
-      name: "Ayesha",
       shop_name: "Kapray Studio",
       export_regions: ["GCC", 3, "UK"],
     };
@@ -30,6 +29,7 @@ describe("buyer vendor profile service", () => {
       export_regions: ["GCC", "3", "UK"],
     });
     expect(query.eq).toHaveBeenCalledWith("id", 7);
+    expect(query.select.mock.calls[0][0]).not.toMatch(/email|mobile|address|certificate|auth_user|\bname\b/);
   });
 
   it("loads the public review summary and latest reviews", async () => {
@@ -62,15 +62,22 @@ describe("buyer vendor profile service", () => {
   it("maps profile data to the selected vendor state", () => {
     const selected = toSelectedVendor({
       id: 7,
-      name: "Ayesha",
+      created_at: "2026-01-01",
+      status: "pending",
+      profile_image_path: null,
+      shop_image_paths: null,
+      shop_video_paths: null,
+      offers_dyeing: false,
+      offers_tailoring: false,
+      exports_enabled: false,
+      tailoring_options: {},
       shop_name: "Kapray Studio",
       banner_path: "vendors/7/banner.jpg",
       export_regions: ["GCC"],
-    } as Parameters<typeof toSelectedVendor>[0]);
+    });
 
     expect(selected).toMatchObject({
       id: 7,
-      owner_name: "Ayesha",
       shop_name: "Kapray Studio",
       banner_url: "https://storage.test/vendors/7/banner.jpg",
       export_regions: ["GCC"],

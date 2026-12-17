@@ -50,7 +50,7 @@ export default function ProductFabricModal() {
   const params = useLocalSearchParams();
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const { draft, setFabricTypeIds } = useProductDraft();
+  const { draft, patchSpec } = useProductDraft();
 
   const [items, setItems] = useState<FabricTypeItem[]>(() =>
     getFallbackFabricTypes(),
@@ -72,8 +72,6 @@ export default function ProductFabricModal() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(false);
-    setErr(null);
 
     getFabricTypes()
       .then((res) => {
@@ -105,9 +103,8 @@ export default function ProductFabricModal() {
   }
 
   function onClear() {
-    (draft.spec as any).fabricTypeNames = [];
     setSelected([]);
-    setFabricTypeIds([]);
+    patchSpec({ fabricTypeIds: [], fabricTypeNames: [] });
   }
 
   function onDone() {
@@ -116,9 +113,8 @@ export default function ProductFabricModal() {
       .map((s) => safeStr(s))
       .filter(Boolean);
 
-    (draft.spec as any).fabricTypeNames = pickedNames;
 
-    setFabricTypeIds(selected);
+    patchSpec({ fabricTypeIds: selected, fabricTypeNames: pickedNames });
     closeToAddProduct();
   }
 

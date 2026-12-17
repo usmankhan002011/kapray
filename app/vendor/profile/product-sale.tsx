@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import {
   ActivityIndicator,
@@ -16,12 +16,12 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import FastNumberInput from "@/components/product/add-product/FastNumberInput";
 import {
-  apColors,
+  apColors as stylesVars,
   apFontFamily,
   apInputTextStyle,
   apRadii,
 } from "@/components/product/addProductStyles";
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import {
   getVendorSaleProduct,
   updateVendorProductPrice,
@@ -68,17 +68,14 @@ export default function ProductSaleScreen() {
     product_id?: string;
   }>();
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
 
   const vendorId = safeInt(vendorIdRaw);
   const productId = safeInt(
     (params as any)?.productId ?? (params as any)?.product_id,
   );
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(vendorId && productId));
   const [saving, setSaving] = useState(false);
   const [product, setProduct] = useState<ProductRow | null>(null);
   const [saleCostText, setSaleCostText] = useState("");
@@ -126,36 +123,34 @@ export default function ProductSaleScreen() {
     newSaleCost < reference.previousCostPkr &&
     !saving;
 
-  const loadProduct = useCallback(async () => {
-    if (!vendorId || !productId) return;
-
-    try {
-      setLoading(true);
-
-      const { data, error } = await getVendorSaleProduct(productId, vendorId);
-
-      if (error) {
-        Alert.alert("Load error", error.message);
-        setProduct(null);
-        return;
-      }
-
-      const row = data as unknown as ProductRow;
-      setProduct(row);
-
-      const activeSale = getActiveProductSale(row?.price);
-      setSaleCostText(activeSale ? String(Math.round(activeSale.currentCostPkr)) : "");
-    } catch (e: any) {
-      Alert.alert("Error", e?.message ?? "Could not load product.");
-      setProduct(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [productId, vendorId]);
-
   useEffect(() => {
-    void loadProduct();
-  }, [loadProduct]);
+    if (!vendorId || !productId) return;
+    let current = true;
+    void Promise.resolve(getVendorSaleProduct(productId, vendorId))
+      .then(({ data, error }) => {
+        if (!current) return;
+        if (error) {
+          Alert.alert("Load error", error.message);
+          setProduct(null);
+          return;
+        }
+
+        const row = data as unknown as ProductRow;
+        setProduct(row);
+
+        const activeSale = getActiveProductSale(row?.price);
+        setSaleCostText(activeSale ? String(Math.round(activeSale.currentCostPkr)) : "");
+      })
+      .catch((e: unknown) => {
+        if (!current) return;
+        Alert.alert("Error", (e as Error)?.message ?? "Could not load product.");
+        setProduct(null);
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => { current = false; };
+  }, [productId, vendorId]);
 
   function confirmSaveSale() {
     if (!product || !vendorId || !productId || !reference) return;
@@ -478,23 +473,6 @@ export default function ProductSaleScreen() {
   );
 }
 
-const stylesVars = {
-  bg: apColors.bg,
-  cardBg: apColors.card,
-  border: apColors.border,
-  borderSoft: apColors.borderSoft,
-  blue: apColors.blue,
-  blueSoft: apColors.blueSoft,
-  text: apColors.text,
-  subText: apColors.subText,
-  mutedText: apColors.muted,
-  placeholder: "#94A3B8",
-  danger: apColors.danger,
-  dangerSoft: "#FEE2E2",
-  dangerBorder: "#FCA5A5",
-  white: apColors.white,
-};
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -543,7 +521,7 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: apRadii.control,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     alignItems: "center",
     justifyContent: "center",
@@ -703,7 +681,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     borderRadius: apRadii.card,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     padding: 14,
   },

@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, StyleSheet, Text, type TextInput, View } from "react-native";
+import React, { useMemo, useRef, useState } from "react";
+import { Alert, StyleSheet, Text, type TextInputInstance, View } from "react-native";
 import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { useAppSelector } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
@@ -139,7 +139,7 @@ function formatKg(n: number) {
 
 function buildSlabGuidance(
   label: string,
-  slabs: Array<{ upToKg: number }>,
+  slabs: { upToKg: number }[],
   weightKg: number,
 ) {
   if (!Number.isFinite(weightKg) || weightKg <= 0 || !slabs.length) return "";
@@ -171,10 +171,10 @@ export default function Q06CShipping() {
   const params = useLocalSearchParams();
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const weightRef = useRef<TextInput>(null);
-  const lengthRef = useRef<TextInput>(null);
-  const widthRef = useRef<TextInput>(null);
-  const heightRef = useRef<TextInput>(null);
+  const weightRef = useRef<TextInputInstance>(null);
+  const lengthRef = useRef<TextInputInstance>(null);
+  const widthRef = useRef<TextInputInstance>(null);
+  const heightRef = useRef<TextInputInstance>(null);
   const previewCalculatedRef = useRef(false);
 
   const vendorState = useAppSelector((s: any) => {
@@ -203,27 +203,9 @@ export default function Q06CShipping() {
     return EXPORT_REGIONS.filter((region) => selected.includes(region));
   }, [vendorState.export_regions, vendorExportsEnabled]);
 
-  const ctx = useProductDraft() as any;
-  const { draft } = ctx;
+  const { draft, patchSpec } = useProductDraft() as any;
   const category = inferCategoryFromDraft(draft);
   const isFabricByMeter = isUnstitchedDeliveryCategory(category);
-
-  function patchSpec(patch: any) {
-    if (typeof ctx.setSpec === "function") {
-      ctx.setSpec((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        spec: { ...(prev?.spec ?? {}), ...patch },
-      }));
-      return;
-    }
-
-    draft.spec = { ...(draft?.spec ?? {}), ...patch };
-  }
 
   const initialWeightText = useMemo(
     () =>
@@ -305,14 +287,16 @@ export default function Q06CShipping() {
   const [exportAmountTexts, setExportAmountTexts] =
     useState<Record<string, string>>(initialExportAmounts);
 
-  useEffect(() => {
+  const [previousPolicy, setPreviousPolicy] = useState(deliveryPolicySeedKey);
+  if (previousPolicy !== deliveryPolicySeedKey) {
+    setPreviousPolicy(deliveryPolicySeedKey);
     setInlandMode(deliveryPolicySeed.inland.mode);
     setInlandAmountText(
       initialPositiveNumberText(deliveryPolicySeed.inland.amount_pkr),
     );
     setExportModes(initialExportModes);
     setExportAmountTexts(initialExportAmounts);
-  }, [deliveryPolicySeedKey, initialExportAmounts, initialExportModes, deliveryPolicySeed]);
+  }
 
   const canContinue = useMemo(() => {
     return Boolean(vendorId);

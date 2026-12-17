@@ -7,7 +7,7 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
-import * as FileSystem from "expo-file-system";
+import { File } from "expo-file-system";
 import { decode } from "base64-arraybuffer";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import { useAppSelector } from "@/store/hooks";
@@ -180,9 +180,7 @@ async function uploadAssetToStorage(args: {
   });
 
   const base64 = await withSaveTimeout(
-    FileSystem.readAsStringAsync(args.uri, {
-      encoding: FileSystem.EncodingType.Base64,
-    }),
+    new File(args.uri).base64(),
     SAVE_FILE_READ_TIMEOUT_MS,
     `${label} file read`,
   );
@@ -914,7 +912,7 @@ export default function AddProductSubmitScreen() {
     (draft.spec as any)?.tailoring_turnaround_days ?? 0,
   );
 
-  const sizeLengthMap = (draft.spec as any)?.size_length_m ?? {};
+  const sizeLengthMap = useMemo(() => (draft.spec as any)?.size_length_m ?? {}, [draft.spec]);
   const fabricWidth = useMemo(
     () => normalizeFabricWidthFromSpec(draft.spec),
     [draft.spec],
@@ -926,7 +924,7 @@ export default function AddProductSubmitScreen() {
           0
       : (draft.spec as any)?.weight_kg ?? 0,
   );
-  const packageCm = (draft.spec as any)?.package_cm ?? {};
+  const packageCm = useMemo(() => (draft.spec as any)?.package_cm ?? {}, [draft.spec]);
   const deliveryPolicy = useMemo(
     () =>
       normalizeDeliveryPolicy(
@@ -1033,6 +1031,7 @@ export default function AddProductSubmitScreen() {
     vendorId,
     draft,
     madeOnOrder,
+    isUnstitched,
     productCategory,
     applicableSizes,
     hasReadyVariants,

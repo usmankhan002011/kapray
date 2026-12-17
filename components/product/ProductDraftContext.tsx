@@ -25,7 +25,7 @@ export type ProductDraftPrice = {
   cost_pkr_per_meter?: number | null;
   cost_pkr_total?: number | null;
   available_sizes?: string[];
-  simple_ready_inventory?: Array<{ size: string; qty: number }>;
+  simple_ready_inventory?: { size: string; qty: number }[];
 };
 
 export type ProductDraftMedia = {
@@ -51,6 +51,8 @@ type ProductDraftContextValue = {
   draftSessionId: number;
   draftResetReason: ProductDraftResetReason;
 
+  patchSpec: (patch: Partial<ProductDraftSpec> & Record<string, unknown>) => void;
+  patchPrice: (patch: Partial<ProductDraftPrice> & Record<string, unknown>) => void;
   setTitle: (title: string) => void;
   setInventoryQty: (qty: number) => void;
 
@@ -137,6 +139,14 @@ export function ProductDraftProvider({
     _setDraft(createDefaultDraft());
     setDraftResetReason(reason);
     setDraftSessionId((value) => value + 1);
+  }, []);
+
+  const patchSpec = useCallback<ProductDraftContextValue["patchSpec"]>((patch) => {
+    _setDraft((prev) => ({ ...prev, spec: { ...prev.spec, ...patch } }));
+  }, []);
+
+  const patchPrice = useCallback<ProductDraftContextValue["patchPrice"]>((patch) => {
+    _setDraft((prev) => ({ ...prev, price: { ...prev.price, ...patch } }));
   }, []);
 
   const setTitle = useCallback((title: string) => {
@@ -288,6 +298,8 @@ export function ProductDraftProvider({
       draftSessionId,
       draftResetReason,
 
+      patchSpec,
+      patchPrice,
       setTitle,
       setInventoryQty,
 
@@ -314,6 +326,8 @@ export function ProductDraftProvider({
       draft,
       draftSessionId,
       draftResetReason,
+      patchSpec,
+      patchPrice,
       setTitle,
       setInventoryQty,
       setPriceMode,

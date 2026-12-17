@@ -1,5 +1,5 @@
 import React, { forwardRef } from "react";
-import { type TextInput } from "react-native";
+import { type TextInputInstance } from "react-native";
 import {
   AppTextInput,
   type AppTextInputProps,
@@ -22,7 +22,7 @@ type Props = Omit<
   commitDelayMs?: number;
 };
 
-const FastNumberInput = forwardRef<TextInput, Props>(function FastNumberInput(
+const FastNumberInput = forwardRef<TextInputInstance, Props>(function FastNumberInput(
   {
     value,
     onChangeText,

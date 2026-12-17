@@ -1,6 +1,5 @@
 import React, { useMemo } from "react";
 import {
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -84,13 +83,6 @@ export default function ReadyVariantEditor({
   }
 
   async function pickVariantImages() {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-    if (!perm.granted) {
-      Alert.alert("Permission needed", "Please allow photo library access.");
-      return;
-    }
-
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsMultipleSelection: true,

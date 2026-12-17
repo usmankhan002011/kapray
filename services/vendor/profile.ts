@@ -1,9 +1,5 @@
 import type { TablesUpdate } from "@/supabase/supabase";
-import {
-  getBuyerVendorProfile,
-  getBuyerVendorReviewSummary,
-  VENDOR_PROFILE_COLUMNS,
-} from "@/services/buyer/vendorProfile";
+import { getBuyerVendorReviewSummary } from "@/services/buyer/vendorProfile";
 import {
   getVendorMediaUrl,
   getVendorMediaUrls,
@@ -14,7 +10,6 @@ import { appSupabase } from "@/services/supabase";
 export {
   getVendorMediaUrl,
   getVendorMediaUrls,
-  getBuyerVendorProfile as getVendorProfile,
   getBuyerVendorReviewSummary as getVendorProfileReviewSummary,
   uploadVendorMedia as uploadVendorProfileAsset,
 };
@@ -36,14 +31,26 @@ export function getVendorReviews(vendorId: number) {
     .order("created_at", { ascending: false });
 }
 
-export function updateVendorProfile(
+export async function getVendorProfile(vendorId: number) {
+  const { data, error } = await readOwnProfile(vendorId);
+  if (error) throw error;
+  return data;
+}
+
+function readOwnProfile(vendorId: number) {
+  return appSupabase.from("my_vendor").select("*").eq("id", vendorId).single();
+}
+
+export async function updateVendorProfile(
   vendorId: number,
   payload: TablesUpdate<"vendor">,
 ) {
-  return appSupabase
+  const { error } = await appSupabase
     .from("vendor")
     .update(payload)
     .eq("id", vendorId)
-    .select(VENDOR_PROFILE_COLUMNS)
+    .select("id")
     .single();
+  if (error) return { data: null, error };
+  return readOwnProfile(vendorId);
 }

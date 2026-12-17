@@ -3,12 +3,12 @@ import {
   ActivityIndicator,
   Alert,
   Text,
-  type TextInput,
+  type TextInputInstance,
   View,
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import { getVendorAddProductSettings } from "@/services/vendor/addProduct";
 import { apColors, apStyles } from "@/components/product/addProductStyles";
@@ -76,17 +76,14 @@ export default function Q06BServicesCosts() {
   const params = useLocalSearchParams();
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const dyeingRef = useRef<TextInput>(null);
-  const tailoringRef = useRef<TextInput>(null);
-  const turnaroundRef = useRef<TextInput>(null);
+  const dyeingRef = useRef<TextInputInstance>(null);
+  const tailoringRef = useRef<TextInputInstance>(null);
+  const turnaroundRef = useRef<TextInputInstance>(null);
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
-  const ctx = useProductDraft() as any;
-  const { draft } = ctx;
+  const { draft, patchSpec, patchPrice } = useProductDraft() as any;
 
   const category = inferCategoryFromDraft(draft);
   const needsDyeing =
@@ -126,36 +123,6 @@ export default function Q06BServicesCosts() {
   const dyeingCostRef = useRef(initialDyeingCost);
   const tailoringCostRef = useRef(initialTailoringCost);
   const turnaroundDaysRef = useRef(initialTurnaroundDays);
-
-  function patchSpec(patch: any) {
-    if (typeof ctx.setSpec === "function") {
-      ctx.setSpec((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        spec: { ...(prev?.spec ?? {}), ...patch },
-      }));
-      return;
-    }
-    draft.spec = { ...(draft?.spec ?? {}), ...patch };
-  }
-
-  function patchPrice(patch: any) {
-    if (typeof ctx.setPrice === "function") {
-      ctx.setPrice((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        price: { ...(prev?.price ?? {}), ...patch },
-      }));
-      return;
-    }
-    draft.price = { ...(draft?.price ?? {}), ...patch };
-  }
 
   useEffect(() => {
     let alive = true;
@@ -225,7 +192,7 @@ export default function Q06BServicesCosts() {
         tailoring_style_presets: [],
       });
     }
-  }, [category, needsDyeing, needsTailoring]);
+  }, [category, needsDyeing, needsTailoring, patchPrice, patchSpec]);
 
   const canContinue = useMemo(() => {
     if (!vendorId) return false;

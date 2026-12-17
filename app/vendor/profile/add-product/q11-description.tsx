@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import { apColors, apStyles } from "@/components/product/addProductStyles";
 import {
@@ -12,16 +12,13 @@ import {
   AddProductScreen,
 } from "@/components/product/add-product/AddProductWizard";
 
-const MODALS = [
-  "fabric_modal",
-  "color_modal",
-  "work_modal",
-  "work-density_modal",
-  "origin-city_modal",
-  "wear-state_modal",
-] as const;
-
-type ModalName = (typeof MODALS)[number];
+type ModalName =
+  | "fabric_modal"
+  | "color_modal"
+  | "work_modal"
+  | "work-density_modal"
+  | "origin-city_modal"
+  | "wear-state_modal";
 
 function safeInt(v: any) {
   const n = Number(v);
@@ -51,9 +48,7 @@ export default function Q11Description() {
   const params = useLocalSearchParams();
   const returnTo = pickFirstString((params as any)?.returnTo) ?? "";
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
   const { draft } = useProductDraft() as any;
@@ -130,11 +125,11 @@ export default function Q11Description() {
   const densityValue = densitySummary();
   const originValue = originSummary();
   const wearValue = wearStateSummary();
-  const detailItems: Array<{
+  const detailItems: {
     label: string;
     value: string;
     modal: ModalName;
-  }> = [
+  }[] = [
     { label: "Fabric", value: fabricValue, modal: "fabric_modal" },
     { label: "Color", value: colorValue, modal: "color_modal" },
     { label: "Work", value: workValue, modal: "work_modal" },

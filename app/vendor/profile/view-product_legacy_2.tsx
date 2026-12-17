@@ -17,7 +17,7 @@ import {
 import { useFocusEffect, useLocalSearchParams, useRouter, useSegments } from "expo-router";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { useEvent } from "expo";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useVendorId } from "@/store/hooks";
 import { setSelectedVendor } from "@/store/vendorSlice";
 import {
   getVendorMediaUrl,
@@ -205,10 +205,44 @@ async function headContentLength(url: string): Promise<number | null> {
   }
 }
 
+const ChipRow = ({ title, items }: { title: string; items: any }) => {
+  const list = useMemo(() => normalizeLabelList(items), [items]);
+  if (!list.length) return null;
+
+  return (
+    <View style={{ marginTop: 10 }}>
+      <Text style={styles.specTitle}>{title}</Text>
+      <View style={styles.chipsWrap}>
+        {list.map((t, idx) => (
+          <View key={`${title}-${t}-${idx}`} style={styles.chip}>
+            <Text style={styles.chipText} numberOfLines={1}>
+              {t}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+};
+
+const CompactLine = ({ text }: { text: string | null }) => {
+  if (!text) return null;
+  return (
+    <Text style={styles.compactLine} numberOfLines={2}>
+      {text}
+    </Text>
+  );
+};
+
 export default function ViewProductScreen() {
+  const params = useLocalSearchParams();
+  const key = JSON.stringify([params.id ?? params.product_id, params.code ?? params.product_code]);
+  return <ProductDetail key={key} params={params} />;
+}
+
+function ProductDetail({ params }: { params: ReturnType<typeof useLocalSearchParams> }) {
   const router = useRouter();
   const segments = useSegments();
-  const params = useLocalSearchParams();
   const dispatch = useAppDispatch();
 
   const isBuyerRoute = useMemo(() => {
@@ -216,10 +250,7 @@ export default function ViewProductScreen() {
     return segs.includes("(buyer)");
   }, [segments]);
 
-  const vendorId =
-    useAppSelector((s: any) => s?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendorSlice?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null);
+  const vendorId = useVendorId();
 
   const productId = useMemo(() => {
     const raw = firstParam((params as any)?.id ?? (params as any)?.product_id ?? null);
@@ -266,11 +297,10 @@ export default function ViewProductScreen() {
 
   const [selectedMediaIndex, setSelectedMediaIndex] = useState<number>(0);
 
-  const [activeVideoUrl, setActiveVideoUrl] = useState<string>("");
+  const [requestedVideoUrl, setActiveVideoUrl] = useState<string>("");
 
   // ✅ cover state to eliminate black flash (keep thumb visible until video is playing)
-  const [videoCoverVisible, setVideoCoverVisible] = useState<boolean>(true);
-  const coverHideTimerRef = useRef<any>(null);
+  const [waitingForFrame, setVideoCoverVisible] = useState<boolean>(true);
 
   // ✅ tap-to-show minimal controls
   const [videoControlsVisible, setVideoControlsVisible] = useState(false);
@@ -285,7 +315,6 @@ export default function ViewProductScreen() {
   useEffect(() => {
     return () => {
       if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
-      if (coverHideTimerRef.current) clearTimeout(coverHideTimerRef.current);
     };
   }, []);
 
@@ -293,7 +322,9 @@ export default function ViewProductScreen() {
   const [selectedDyeHex, setSelectedDyeHex] = useState<string>("");
   const [selectedDyeLabel, setSelectedDyeLabel] = useState<string>("");
 
-  const [buyerWantsTailoring, _setBuyerWantsTailoring] = useState<boolean>(false);
+  const [tailoringChoice, _setBuyerWantsTailoring] = useState(
+    () => choiceKey ? BUYER_TAILORING_CHOICE_CACHE.get(choiceKey) ?? false : false,
+  );
   const setBuyerWantsTailoring = useCallback(
     (next: boolean) => {
       _setBuyerWantsTailoring(next);
@@ -302,7 +333,9 @@ export default function ViewProductScreen() {
     [choiceKey]
   );
 
-  const [buyerWantsDyeing, _setBuyerWantsDyeing] = useState<boolean>(false);
+  const [buyerWantsDyeing, _setBuyerWantsDyeing] = useState(
+    () => choiceKey ? BUYER_DYEING_CHOICE_CACHE.get(choiceKey) ?? false : false,
+  );
   const setBuyerWantsDyeing = useCallback(
     (next: boolean) => {
       _setBuyerWantsDyeing(next);
@@ -311,51 +344,47 @@ export default function ViewProductScreen() {
     [choiceKey]
   );
 
-  useEffect(() => {
-    if (!choiceKey) return;
 
-    const cachedTailoring = BUYER_TAILORING_CHOICE_CACHE.get(choiceKey);
-    if (typeof cachedTailoring === "boolean") _setBuyerWantsTailoring(cachedTailoring);
+  const lastDyeRoute = useRef<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      const dyeingSelected =
+        parseBoolParam((params as any)?.dyeing_selected) ??
+        parseBoolParam((params as any)?.dye_selected) ??
+        null;
 
-    const cachedDyeing = BUYER_DYEING_CHOICE_CACHE.get(choiceKey);
-    if (typeof cachedDyeing === "boolean") _setBuyerWantsDyeing(cachedDyeing);
-  }, [choiceKey]);
+      const rawId = firstParam((params as any)?.dye_shade_id ?? null);
+      const rawHex = firstParam((params as any)?.dye_hex ?? null);
+      const rawLabel = firstParam((params as any)?.dye_label ?? null);
 
-  useEffect(() => {
-    const dyeingSelected =
-      parseBoolParam((params as any)?.dyeing_selected) ??
-      parseBoolParam((params as any)?.dye_selected) ??
-      null;
+      const id = rawId ? safeDecode(rawId) : "";
+      const hex = rawHex ? safeDecode(rawHex) : "";
+      const label = rawLabel ? safeDecode(rawLabel) : "";
 
-    const rawId = firstParam((params as any)?.dye_shade_id ?? null);
-    const rawHex = firstParam((params as any)?.dye_hex ?? null);
-    const rawLabel = firstParam((params as any)?.dye_label ?? null);
+      const route = JSON.stringify([dyeingSelected, id, hex, label]);
+      if (lastDyeRoute.current === route) return;
+      lastDyeRoute.current = route;
+      const hasDye = Boolean(id || hex || label);
 
-    const id = rawId ? safeDecode(rawId) : "";
-    const hex = rawHex ? safeDecode(rawHex) : "";
-    const label = rawLabel ? safeDecode(rawLabel) : "";
+      if (dyeingSelected === false) {
+        setBuyerWantsDyeing(false);
+        setSelectedDyeShadeId("");
+        setSelectedDyeHex("");
+        setSelectedDyeLabel("");
+        return;
+      }
 
-    const hasDye = Boolean(id || hex || label);
+      if (dyeingSelected === true || hasDye) {
+        setBuyerWantsDyeing(true);
 
-    if (dyeingSelected === false) {
-      setBuyerWantsDyeing(false);
-      setSelectedDyeShadeId("");
-      setSelectedDyeHex("");
-      setSelectedDyeLabel("");
-      return;
-    }
+        if (id) setSelectedDyeShadeId(id);
+        if (hex) setSelectedDyeHex(hex);
 
-    if (dyeingSelected === true || hasDye) {
-      setBuyerWantsDyeing(true);
-
-      if (id) setSelectedDyeShadeId(id);
-      if (hex) setSelectedDyeHex(hex);
-
-      if (label) setSelectedDyeLabel(label);
-      else if (hex) setSelectedDyeLabel(hex);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params]);
+        if (label) setSelectedDyeLabel(label);
+        else if (hex) setSelectedDyeLabel(hex);
+      }
+    }, [params, setBuyerWantsDyeing]),
+  );
 
   const resolvePublicUrl = getVendorMediaUrl;
   const resolveManyPublic = getVendorMediaUrls;
@@ -474,27 +503,11 @@ export default function ViewProductScreen() {
     return () => clearTimeout(t);
   }, [mediaViewerVisible, mediaViewerIndex, mediaItems.length]);
 
-  // ✅ ensure activeVideoUrl set if selection is a video (hero)
-  useEffect(() => {
-    if (!mediaItems.length) {
-      setActiveVideoUrl("");
-      return;
-    }
+  const activeVideoUrl = mediaItems.find((item) =>
+    item.kind === "video" && item.url === requestedVideoUrl,
+  )?.url ?? (selectedMedia?.kind === "video" ? selectedMedia.url : "");
 
-    const safeIdx = Math.max(0, Math.min(selectedMediaIndex, mediaItems.length - 1));
-    const it = mediaItems[safeIdx];
-
-    if (it?.kind === "video") {
-      if (activeVideoUrl !== it.url) {
-        setActiveVideoUrl(it.url);
-        setVideoCoverVisible(true);
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mediaItems, selectedMediaIndex]);
-
-  const player = useVideoPlayer(activeVideoUrl || "");
-  const { status } = useEvent(player as any, "statusChange", { status: (player as any)?.status });
+  const player = useVideoPlayer(activeVideoUrl || null);
   const { isPlaying } = useEvent(player as any, "playingChange", {
     isPlaying: (player as any)?.playing
   });
@@ -512,24 +525,12 @@ export default function ViewProductScreen() {
     return () => clearTimeout(t);
   }, [activeVideoUrl, player]);
 
-  // ✅ Hide cover only AFTER we are actually playing (prevents black flash)
+  const videoCoverVisible = !isPlaying || waitingForFrame;
   useEffect(() => {
-    if (!activeVideoUrl) return;
-
-    if (isPlaying) {
-      if (coverHideTimerRef.current) clearTimeout(coverHideTimerRef.current);
-
-      // tiny delay to allow first rendered frame to be visible (smooth)
-      coverHideTimerRef.current = setTimeout(() => {
-        setVideoCoverVisible(false);
-      }, 120);
-
-      return;
-    }
-
-    // while loading/buffering/idle -> keep cover on
-    setVideoCoverVisible(true);
-  }, [activeVideoUrl, isPlaying, status]);
+    if (!activeVideoUrl || !isPlaying) return;
+    const timer = setTimeout(() => setVideoCoverVisible(false), 120);
+    return () => clearTimeout(timer);
+  }, [activeVideoUrl, isPlaying]);
 
   async function openExternal(url: string) {
     const u = String(url || "").trim();
@@ -701,26 +702,6 @@ export default function ViewProductScreen() {
     thumbUrls.forEach((u) => u && Image.prefetch(u));
   }, [imageUrls, thumbUrls]);
 
-  const ChipRow = ({ title, items }: { title: string; items: any }) => {
-    const list = useMemo(() => normalizeLabelList(items), [items]);
-    if (!list.length) return null;
-
-    return (
-      <View style={{ marginTop: 10 }}>
-        <Text style={styles.specTitle}>{title}</Text>
-        <View style={styles.chipsWrap}>
-          {list.map((t, idx) => (
-            <View key={`${title}-${t}-${idx}`} style={styles.chip}>
-              <Text style={styles.chipText} numberOfLines={1}>
-                {t}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </View>
-    );
-  };
-
   const priceText = useMemo(() => {
     const price = (product as any)?.price ?? {};
     const mode = String(price?.mode ?? "");
@@ -767,12 +748,8 @@ export default function ViewProductScreen() {
     return safeText(spec?.more_description ?? "");
   }, [product]);
 
-  const isVendorSelf = useMemo(() => {
-    if (isBuyerRoute) return false;
-    if (!vendorId) return false;
-    if (!product?.vendor_id) return false;
-    return String(product.vendor_id) === String(vendorId);
-  }, [isBuyerRoute, vendorId, product?.vendor_id]);
+  const isVendorSelf = !isBuyerRoute && !!vendorId && !!product?.vendor_id &&
+    String(product.vendor_id) === String(vendorId);
 
   const showBuyerActions = isBuyerRoute ? true : !isVendorSelf;
 
@@ -865,10 +842,7 @@ export default function ViewProductScreen() {
     );
   }, [product, vendorOffersTailoring, isUnstitched, productTailoringEnabled, tailoringCostPkr]);
 
-  useEffect(() => {
-    if (!tailoringEligible && buyerWantsTailoring) setBuyerWantsTailoring(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tailoringEligible]);
+  const buyerWantsTailoring = tailoringEligible && tailoringChoice;
 
   const showTailoringSection = useMemo(() => {
     return Boolean(product) && showBuyerActions && isUnstitched;
@@ -967,15 +941,6 @@ export default function ViewProductScreen() {
   }, [router, vendorRow]);
 
   const purchaseDisabled = !product || loading || missingParam;
-
-  const CompactLine = ({ text }: { text: string | null }) => {
-    if (!text) return null;
-    return (
-      <Text style={styles.compactLine} numberOfLines={2}>
-        {text}
-      </Text>
-    );
-  };
 
   const titleLine = useMemo(() => compactLineValue(product?.title), [product?.title]);
 

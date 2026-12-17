@@ -110,10 +110,10 @@ export default function ProductWearStateModal() {
   const params = useLocalSearchParams();
   const returnTo = pickFirstString((params as any)?.returnTo);
 
-  const { draft, setWearStateIds } = useProductDraft();
+  const { draft, patchSpec } = useProductDraft();
 
   const [items, setItems] = useState<WearStateItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
   const [selected, setSelected] = useState<string[]>(
@@ -130,8 +130,6 @@ export default function ProductWearStateModal() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setErr(null);
 
     getWearStates()
       .then((res) => {
@@ -169,9 +167,8 @@ export default function ProductWearStateModal() {
   }
 
   function onClear() {
-    (draft.spec as any).wearStateNames = [];
     setSelected([]);
-    setWearStateIds([]);
+    patchSpec({ wearStateIds: [], wearStateNames: [] });
   }
 
   function onDone() {
@@ -180,9 +177,8 @@ export default function ProductWearStateModal() {
       .map((s) => safeStr(s))
       .filter(Boolean);
 
-    (draft.spec as any).wearStateNames = pickedNames;
 
-    setWearStateIds(selected);
+    patchSpec({ wearStateIds: selected, wearStateNames: pickedNames });
     close();
   }
 
@@ -218,7 +214,7 @@ export default function ProductWearStateModal() {
             <View style={styles.emptyState}>
               <Text style={styles.emptyText}>No items found.</Text>
             </View>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item, index }) => {
           const isOn = selectedSet.has(item.id);

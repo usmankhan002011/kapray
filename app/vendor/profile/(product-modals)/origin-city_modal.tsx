@@ -47,7 +47,7 @@ export default function ProductOriginCityModal() {
   const params = useLocalSearchParams();
   const returnTo = pickFirstString((params as any)?.returnTo);
 
-  const { draft, setOriginCityIds } = useProductDraft();
+  const { draft, patchSpec } = useProductDraft();
 
   const [items, setItems] = useState<OriginCityItem[]>(() =>
     getFallbackOriginCities(),
@@ -69,8 +69,6 @@ export default function ProductOriginCityModal() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(false);
-    setErr(null);
 
     getOriginCities()
       .then((res) => {
@@ -102,9 +100,8 @@ export default function ProductOriginCityModal() {
   }
 
   function onClear() {
-    (draft.spec as any).originCityNames = [];
     setSelected([]);
-    setOriginCityIds([]);
+    patchSpec({ originCityIds: [], originCityNames: [] });
   }
 
   function onDone() {
@@ -113,9 +110,8 @@ export default function ProductOriginCityModal() {
       .map((s) => safeStr(s))
       .filter(Boolean);
 
-    (draft.spec as any).originCityNames = pickedNames;
 
-    setOriginCityIds(selected);
+    patchSpec({ originCityIds: selected, originCityNames: pickedNames });
     close();
   }
 

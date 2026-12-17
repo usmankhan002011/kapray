@@ -19,13 +19,13 @@ import {
 
 const WORK_LOCAL_IMAGES: Record<string, any> = {
   designer: require("@/assets/work-images/designer.jpg"),
-  gotta: require("@/assets/work-images/gotta.jpg"),
-  machine: require("@/assets/work-images/machine.jpg"),
+  gotta: require("@/assets/work-images/gotta.webp"),
+  machine: require("@/assets/work-images/machine.webp"),
   metallic: require("@/assets/work-images/metallic.jpg"),
   mirror: require("@/assets/work-images/mirror.jpg"),
   sequin: require("@/assets/work-images/sequin.jpg"),
   stone: require("@/assets/work-images/stone.jpg"),
-  thread: require("@/assets/work-images/thread.jpg"),
+  thread: require("@/assets/work-images/thread.webp"),
 };
 
 const ALLOWED_PARENT_CODES = new Set([
@@ -74,7 +74,7 @@ export default function ProductWorkModal() {
   const params = useLocalSearchParams();
   const returnTo = pickFirstString((params as any)?.returnTo);
 
-  const { draft, setWorkTypeIds } = useProductDraft() as any;
+  const { draft, patchSpec } = useProductDraft() as any;
 
   const [items, setItems] = useState<WorkTypeItem[]>(() =>
     getFallbackWorkTypes(),
@@ -82,15 +82,11 @@ export default function ProductWorkModal() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const selected = Array.isArray(draft?.spec?.workTypeIds)
-    ? draft.spec.workTypeIds
-    : [];
+  const selected = draft.spec.workTypeIds;
   const selectedSet = useMemo(() => new Set(selected), [selected]);
 
   useEffect(() => {
     let alive = true;
-    setLoading(false);
-    setErr(null);
 
     getWorkTypes()
       .then((res) => {
@@ -136,10 +132,7 @@ export default function ProductWorkModal() {
   }
 
   function onClear() {
-    (draft.spec as any).workTypeNames = [];
-    (draft.spec as any).workSubTypeMap = {};
-    (draft.spec as any).workSubTypeNames = [];
-    setWorkTypeIds([]);
+    patchSpec({ workTypeIds: [], workTypeNames: [], workSubTypeMap: {}, workSubTypeNames: [] });
   }
 
   return (

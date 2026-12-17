@@ -57,10 +57,10 @@ export default function ProductDressTypeModal() {
   const params = useLocalSearchParams();
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const { draft, setDressTypeIds } = useProductDraft();
+  const { draft, patchSpec } = useProductDraft();
 
   const [options, setOptions] = useState<DressTypeOption[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [selected, setSelected] = useState<string[]>(
     (draft.spec.dressTypeIds ?? []).map((x) => String(x)),
@@ -82,7 +82,6 @@ export default function ProductDressTypeModal() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
 
     getDressTypes()
       .then((types: DressTypeItem[]) => {
@@ -134,18 +133,14 @@ export default function ProductDressTypeModal() {
       .map((s) => String(s).trim())
       .filter(Boolean);
 
-    (draft.spec as any).dressTypeNames = pickedNames;
-    (draft.spec as any).dressTypeCodes = pickedCodes;
 
-    setDressTypeIds(ids);
+    patchSpec({ dressTypeIds: ids, dressTypeNames: pickedNames, dressTypeCodes: pickedCodes });
     closeToAddProduct();
   }
 
   function onClear() {
-    (draft.spec as any).dressTypeNames = [];
-    (draft.spec as any).dressTypeCodes = [];
     setSelected([]);
-    setDressTypeIds([]);
+    patchSpec({ dressTypeIds: [], dressTypeNames: [], dressTypeCodes: [] });
   }
 
   return (
@@ -179,7 +174,7 @@ export default function ProductDressTypeModal() {
             <View style={styles.emptyState}>
               <Text style={styles.emptyText}>No dress types found.</Text>
             </View>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => {
           const isOn = selectedSet.has(item.key);

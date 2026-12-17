@@ -4,11 +4,11 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  type TextInput,
+  type TextInputInstance,
   View,
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import { apColors, apStyles } from "@/components/product/addProductStyles";
 import {
@@ -65,39 +65,20 @@ function parseAppendMany(v: unknown): string[] {
 export default function Q12MoreDescription() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const returnTo = pickFirstString((params as any)?.returnTo) ?? "";
 
   const appendOne = pickFirstString((params as any)?.append);
   const appendManyRaw = pickFirstString((params as any)?.appendMany);
-  const appendMany = parseAppendMany((params as any)?.appendMany);
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
-  const ctx = useProductDraft() as any;
-  const { draft, draftSessionId } = ctx;
+  const { draft, patchSpec } = useProductDraft() as any;
 
   const category = safeStr((draft?.spec as any)?.product_category ?? "");
   const needsTailoring = category === "unstitched_dyeing_tailoring";
-
-  function patchSpec(patch: any) {
-    if (typeof ctx.setSpec === "function") {
-      ctx.setSpec((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        spec: { ...(prev?.spec ?? {}), ...patch },
-      }));
-      return;
-    }
-    draft.spec = { ...(draft?.spec ?? {}), ...patch };
-  }
 
   const [text, setText] = useState<string>(
     safeStr((draft?.spec as any)?.more_description ?? ""),
@@ -113,7 +94,7 @@ export default function Q12MoreDescription() {
 
   useFocusEffect(
     React.useCallback(() => {
-      const toAdd = [...appendMany, ...(appendOne ? [appendOne] : [])]
+      const toAdd = [...parseAppendMany(appendManyRaw), ...(appendOne ? [appendOne] : [])]
         .map((x) => safeStr(x))
         .filter(Boolean);
 
@@ -140,10 +121,9 @@ export default function Q12MoreDescription() {
             )
           : currentText;
 
-        patchSpec({
-          more_description_parts: nextParts,
-          more_description: safeStr(nextText),
-        });
+        if (uniqueToAdd.length) {
+          patchSpec({ more_description_parts: nextParts, more_description: safeStr(nextText) });
+        }
 
         setSelectedSentences(nextParts);
         setText(nextText);
@@ -171,7 +151,7 @@ export default function Q12MoreDescription() {
       }, 100);
 
       return () => clearTimeout(timer);
-    }, [appendManyRaw, appendOne, returnTo, draftSessionId]),
+    }, [appendManyRaw, appendOne, returnTo, draft?.spec, patchSpec, router]),
   );
 
   function onChangeText(next: string) {

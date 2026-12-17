@@ -3,8 +3,8 @@ import { Image, ScrollView, Text, TextInput, View } from "react-native";
 
 import FastNumberInput from "@/components/product/add-product/FastNumberInput";
 
-import { SelectionPill } from "./UpdateProduct.components";
 import {
+  SelectionPill,
   UpdateProductActionButton,
   UpdateProductEmptyState,
   UpdateProductNotice,
@@ -34,7 +34,7 @@ type TailoringBaseOptionSelectorsProps = {
 };
 
 type ExistingTailoringStyleListProps = {
-  stylesList: Array<{ title?: unknown }>;
+  stylesList: { title?: unknown }[];
 };
 
 type AddTailoringStyleButtonProps = {

@@ -42,17 +42,20 @@ describe("vendor profile service", () => {
   it("updates a vendor and returns the refreshed profile", async () => {
     const updated = { id: 7, address: "Lahore" };
     const query = createQueryMock({
-      single: { data: updated, error: null },
+      single: { data: { id: 7 }, error: null },
     });
     registerTableQuery("vendor", query);
+    const ownProfile = createQueryMock({
+      single: { data: updated, error: null },
+    });
+    registerTableQuery("my_vendor", ownProfile);
 
     await expect(
       updateVendorProfile(7, { address: "Lahore" }),
     ).resolves.toEqual({ data: updated, error: null });
     expect(query.update).toHaveBeenCalledWith({ address: "Lahore" });
     expect(query.eq).toHaveBeenCalledWith("id", 7);
-    expect(query.select).toHaveBeenCalledWith(
-      expect.stringContaining("tailoring_options"),
-    );
+    expect(query.select).toHaveBeenCalledWith("id");
+    expect(ownProfile.eq).toHaveBeenCalledWith("id", 7);
   });
 });

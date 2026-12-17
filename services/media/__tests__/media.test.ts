@@ -1,4 +1,5 @@
 import {
+  getCertificateUrls,
   getFabricTypeMediaUrl,
   getVendorMediaPathFromPublicUrl,
   getVendorMediaPublicUrl,
@@ -8,6 +9,7 @@ import {
   uploadVendorMediaWithOverwrite,
 } from "../media";
 import {
+  createSignedUrlsMock,
   resetSupabaseMock,
   storageFromMock,
   uploadMock,
@@ -45,6 +47,27 @@ describe("media service", () => {
 
     expect(getVendorMediaPathFromPublicUrl(url)).toBe(path);
     expect(getVendorMediaPathFromPublicUrl("file:///local/main.jpg")).toBe("");
+  });
+
+  it("stores certificates privately and never overwrites them", async () => {
+    const path = "vendors/7/certificates/id.jpg";
+    const fileBody = new ArrayBuffer(1);
+    await uploadVendorMediaWithOverwrite({ path, fileBody, contentType: "image/jpeg" });
+    expect(storageFromMock).toHaveBeenCalledWith("vendor_certificates");
+    expect(uploadMock).toHaveBeenCalledWith(path, fileBody, {
+      contentType: "image/jpeg", upsert: false,
+    });
+    expect(getVendorMediaPublicUrl(path)).toBe("");
+  });
+
+  it("only signs private certificate paths and skips inaccessible files", async () => {
+    const path = "vendors/7/certificates/id.jpg";
+    createSignedUrlsMock.mockResolvedValueOnce({
+      data: [{ signedUrl: "signed" }, { error: "not found" }], error: null,
+    });
+    await expect(getCertificateUrls([path, "https://example.org/id.jpg"])).resolves.toEqual(["signed"]);
+    expect(storageFromMock).toHaveBeenCalledWith("vendor_certificates");
+    expect(createSignedUrlsMock).toHaveBeenCalledWith([path], 600);
   });
 
   it("preserves each upload overwrite policy", async () => {

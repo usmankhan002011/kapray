@@ -34,7 +34,7 @@ export default function ProductColorModal() {
   const params = useLocalSearchParams();
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const { draft, setColorShadeIds } = useProductDraft();
+  const { draft, patchSpec } = useProductDraft();
 
   const [selected, setSelected] = useState<string[]>(
     Array.isArray(draft.spec.colorShadeIds) ? draft.spec.colorShadeIds : [],
@@ -59,9 +59,8 @@ export default function ProductColorModal() {
   }
 
   function onClear() {
-    (draft.spec as any).colorShadeNames = [];
     setSelected([]);
-    setColorShadeIds([]);
+    patchSpec({ colorShadeIds: [], colorShadeNames: [] });
   }
 
   function onDone() {
@@ -70,8 +69,7 @@ export default function ProductColorModal() {
       .map((s) => safeStr(s))
       .filter(Boolean);
 
-    (draft.spec as any).colorShadeNames = pickedNames;
-    setColorShadeIds(selected);
+    patchSpec({ colorShadeIds: selected, colorShadeNames: pickedNames });
     closeToAddProduct();
   }
 

@@ -8,8 +8,8 @@ export { uploadVendorMediaWithOverwrite as uploadCreateShopAsset };
 
 export function getVendorByAuthUser(authUserId: string) {
   return appSupabase
-    .from("vendor")
-    .select("id, created_at, auth_user_id")
+    .from("my_vendor")
+    .select("id, created_at, status")
     .eq("auth_user_id", authUserId)
     .maybeSingle();
 }
@@ -18,7 +18,7 @@ export function createShopVendor(payload: TablesInsert<"vendor">) {
   return appSupabase
     .from("vendor")
     .insert(payload)
-    .select("id, created_at, auth_user_id")
+    .select("id, created_at")
     .single();
 }
 

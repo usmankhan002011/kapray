@@ -56,15 +56,13 @@ describe("buyer vendor review service", () => {
       order_id: 12,
       rating: 5,
       comment: "Great",
-      is_verified_purchase: true,
-      is_public: true,
-      is_hidden: false,
     });
   });
 
   it.each([
     [{ vendor_id: 8 }, "vendor_mismatch"],
     [{ status: "processing" }, "order_not_delivered"],
+    [{ buyer_auth_user_id: null }, "not_order_owner"],
     [{ buyer_auth_user_id: "buyer-2" }, "not_order_owner"],
   ])("rejects an ineligible order %#", async (overrides, expected) => {
     signIn();

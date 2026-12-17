@@ -3,7 +3,7 @@ import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "rea
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import * as VideoThumbnails from "expo-video-thumbnails";
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import { apColors, apStyles } from "@/components/product/addProductStyles";
 import {
@@ -29,9 +29,7 @@ export default function Q10Videos() {
   const params = useLocalSearchParams();
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
   const { draft, setVideos } = useProductDraft() as any;
@@ -80,12 +78,6 @@ export default function Q10Videos() {
   const disabledHint = !vendorId ? "Vendor not loaded." : "";
 
   async function pickVideos() {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert("Permission needed", "Please allow photo library access.");
-      return;
-    }
-
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["videos"],
       allowsMultipleSelection: true,

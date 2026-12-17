@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { TextInput } from "react-native";
+import { type TextInputInstance } from "react-native";
 import { useFocusEffect } from "expo-router";
 
 /**
@@ -7,11 +7,11 @@ import { useFocusEffect } from "expo-router";
  * when the screen becomes active.
  *
  * Usage:
- * const inputRef = useRef<TextInput>(null);
+ * const inputRef = useRef<TextInputInstance>(null);
  * useAutoFocus(inputRef);
  */
 export function useAutoFocus(
-  ref: React.RefObject<TextInput>,
+  ref: React.RefObject<TextInputInstance | null>,
   delay: number = 80
 ) {
   useFocusEffect(

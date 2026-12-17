@@ -23,11 +23,11 @@ describe("create shop service", () => {
   });
 
   it("finds an existing vendor by auth user", async () => {
-    const vendor = { id: 7, auth_user_id: "user-7" };
+    const vendor = { id: 7, status: "pending" };
     const query = createQueryMock({
       maybeSingle: { data: vendor, error: null },
     });
-    registerTableQuery("vendor", query);
+    registerTableQuery("my_vendor", query);
 
     await expect(getVendorByAuthUser("user-7")).resolves.toEqual({
       data: vendor,
@@ -51,7 +51,7 @@ describe("create shop service", () => {
     await createShopVendor(payload);
 
     expect(query.insert).toHaveBeenCalledWith(payload);
-    expect(query.select).toHaveBeenCalledWith("id, created_at, auth_user_id");
+    expect(query.select).toHaveBeenCalledWith("id, created_at");
   });
 
   it("updates a vendor by id", async () => {

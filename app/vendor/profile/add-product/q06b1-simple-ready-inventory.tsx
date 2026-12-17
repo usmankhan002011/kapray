@@ -4,7 +4,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  type TextInput,
+  type TextInputInstance,
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -74,7 +74,7 @@ export default function Q06B1SimpleReadyInventory() {
   const [rows, setRows] = useState<SimpleReadyInventoryRow[]>(() =>
     initialRows(draft),
   );
-  const qtyInputRefs = useRef<Record<string, TextInput | null>>({});
+  const qtyInputRefs = useRef<Record<string, TextInputInstance | null>>({});
   const pendingFocusSizeRef = useRef<string | null>(null);
 
   const sizeOptions = useMemo(() => {

@@ -403,11 +403,11 @@ export function readVariantArrayWithSource(priceInput: unknown, specInput: unkno
   const price = safeJson(priceInput);
   const spec = safeJson(specInput);
 
-  const candidates: Array<{
+  const candidates: {
     source: "price" | "spec";
     key: string;
     value: any;
-  }> = [
+  }[] = [
     { source: "price", key: "variants", value: price?.variants },
     { source: "price", key: "ready_variants", value: price?.ready_variants },
     { source: "price", key: "readyVariants", value: price?.readyVariants },

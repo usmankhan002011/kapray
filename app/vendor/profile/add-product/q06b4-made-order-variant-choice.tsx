@@ -2,7 +2,7 @@ import React from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import { apRadii, apStyles } from "@/components/product/addProductStyles";
 import {
@@ -25,51 +25,14 @@ export default function Q06B4MadeOrderVariantChoice() {
   const params = useLocalSearchParams();
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
-  const ctx = useProductDraft() as any;
-  const { draft } = ctx;
+  const { draft, patchSpec, patchPrice } = useProductDraft() as any;
 
   const category = safeStr((draft?.spec as any)?.product_category ?? "");
   const madeOnOrder = Boolean((draft?.spec as any)?.made_on_order ?? false);
   const isMadeOrderStitched = category === "stitched_ready" && madeOnOrder;
-
-  function patchSpec(patch: any) {
-    if (typeof ctx.setSpec === "function") {
-      ctx.setSpec((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        spec: { ...(prev?.spec ?? {}), ...patch },
-      }));
-      return;
-    }
-
-    draft.spec = { ...(draft?.spec ?? {}), ...patch };
-  }
-
-  function patchPrice(patch: any) {
-    if (typeof ctx.setPrice === "function") {
-      ctx.setPrice((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        price: { ...(prev?.price ?? {}), ...patch },
-      }));
-      return;
-    }
-
-    draft.price = { ...(draft?.price ?? {}), ...patch };
-  }
 
   function showVendorAlert() {
     Alert.alert("Vendor not loaded", "Please ensure vendorSlice has vendor.id.");

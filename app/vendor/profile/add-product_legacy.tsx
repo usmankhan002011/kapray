@@ -13,10 +13,10 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system";
+import { File } from "expo-file-system";
 import { decode } from "base64-arraybuffer";
 import * as VideoThumbnails from "expo-video-thumbnails";
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import {
   createVendorProduct,
@@ -26,17 +26,14 @@ import {
 } from "@/services/vendor/addProduct";
 
 // Individual modal file names in /vendor/profile/(product-modals)/
-const MODALS = [
-  "dress-type_modal",
-  "fabric_modal",
-  "color_modal",
-  "work_modal",
-  "work-density_modal",
-  "origin-city_modal",
-  "wear-state_modal"
-] as const;
-
-type ModalName = (typeof MODALS)[number];
+type ModalName =
+  | "dress-type_modal"
+  | "fabric_modal"
+  | "color_modal"
+  | "work_modal"
+  | "work-density_modal"
+  | "origin-city_modal"
+  | "wear-state_modal";
 
 type ProductCategory =
   | "unstitched_plain"
@@ -72,9 +69,7 @@ async function uploadAssetToStorage(args: {
   uri: string;
   contentType: string;
 }) {
-  const base64 = await FileSystem.readAsStringAsync(args.uri, {
-    encoding: FileSystem.EncodingType.Base64
-  });
+  const base64 = await new File(args.uri).base64();
   const buffer = decode(base64);
 
   const { data, error } = await uploadAddProductAsset({
@@ -127,9 +122,7 @@ export default function AddProductScreen() {
 
   // Vendor id (Redux for vendor identity only)
   // NOTE: your vendor table uses bigint id, so we treat it as number.
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
 
   const vendorId = safeInt(vendorIdRaw);
 
@@ -191,9 +184,13 @@ export default function AddProductScreen() {
   }, [vendorId]);
 
   // ✅ Category-first single truth (stored in DB column product_category)
-  const [productCategory, setProductCategory] = useState<ProductCategory>(() =>
+  const [requestedCategory, setRequestedCategory] = useState<ProductCategory>(() =>
     inferCategoryFromDraft(draft)
   );
+
+  const productCategory = requestedCategory === "unstitched_dyeing_tailoring" && !vendorOffersTailoring
+    ? "unstitched_dyeing"
+    : requestedCategory;
 
   // Made-on-order toggle
   const [madeOnOrder, setMadeOnOrder] = useState<boolean>(() => {
@@ -224,10 +221,6 @@ export default function AddProductScreen() {
     return fromSpec > 0 ? fromSpec : 0;
   });
 
-  const isUnstitched = useMemo(() => {
-    return productCategory !== "stitched_ready";
-  }, [productCategory]);
-
   const needsDyeing = useMemo(() => {
     return productCategory === "unstitched_dyeing" || productCategory === "unstitched_dyeing_tailoring";
   }, [productCategory]);
@@ -244,42 +237,21 @@ export default function AddProductScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [madeOnOrder]);
 
-  // ✅ Enforce price mode from category (single truth)
+  function setProductCategory(next: ProductCategory) {
+    setRequestedCategory(next);
+    if (next !== "unstitched_dyeing_tailoring") {
+      setTailoringCostPkr(0);
+      setTailoringTurnaroundDays(0);
+      if (next !== "unstitched_dyeing") setDyeingCostPkr(0);
+    }
+  }
+
   useEffect(() => {
-    if (productCategory === "stitched_ready") {
-      if (draft.price.mode !== "stitched_total") setPriceMode("stitched_total");
-
-      // Clear unstitched-only fields
-      if (dyeingCostPkr !== 0) setDyeingCostPkr(0);
-      if (tailoringCostPkr !== 0) setTailoringCostPkr(0);
-      if (tailoringTurnaroundDays !== 0) setTailoringTurnaroundDays(0);
-      return;
-    }
-
-    // unstitched categories
-    if (draft.price.mode !== "unstitched_per_meter") setPriceMode("unstitched_per_meter");
-
-    // If category does not include dyeing/tailoring, clear those costs
-    if (!needsDyeing && dyeingCostPkr !== 0) setDyeingCostPkr(0);
-
-    if (!needsTailoring) {
-      if (tailoringCostPkr !== 0) setTailoringCostPkr(0);
-      if (tailoringTurnaroundDays !== 0) setTailoringTurnaroundDays(0);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productCategory]);
-
-  // ✅ Gate tailoring category by vendor.offers_tailoring
-  useEffect(() => {
-    if (productCategory === "unstitched_dyeing_tailoring" && !vendorOffersTailoring) {
-      setProductCategory("unstitched_dyeing");
-      Alert.alert(
-        "Tailoring not enabled",
-        "You cannot select “Dyeing + Tailoring” because your vendor profile does not offer tailoring. Enable “Stitching / Tailoring” in your profile first."
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vendorOffersTailoring]);
+    const mode = productCategory === "stitched_ready"
+      ? "stitched_total"
+      : "unstitched_per_meter";
+    if (draft.price.mode !== mode) setPriceMode(mode);
+  }, [productCategory, draft.price.mode, setPriceMode]);
 
   // Video thumbs for picked videos (uri -> thumb uri)
   const [videoThumbs, setVideoThumbs] = useState<Record<string, string>>({});
@@ -464,12 +436,6 @@ export default function AddProductScreen() {
   }
 
   async function pickImages() {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert("Permission needed", "Please allow photo library access.");
-      return;
-    }
-
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsMultipleSelection: true,
@@ -490,12 +456,6 @@ export default function AddProductScreen() {
   }
 
   async function pickVideos() {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert("Permission needed", "Please allow photo library access.");
-      return;
-    }
-
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["videos"],
       allowsMultipleSelection: true,

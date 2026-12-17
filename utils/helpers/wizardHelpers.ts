@@ -1,5 +1,5 @@
 import { decode } from "base64-arraybuffer";
-import * as FileSystem from "expo-file-system";
+import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { Alert } from "react-native";
 
@@ -112,12 +112,6 @@ export function prettyNameFromPicked(p: Picked, fallback: string) {
 }
 
 export async function pickImages(multiple: boolean) {
-  const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (status !== "granted") {
-    Alert.alert("Permission denied", "Allow gallery access.");
-    return [] as Picked[];
-  }
-
   const res = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images"] as any,
     allowsMultipleSelection: multiple,
@@ -134,12 +128,6 @@ export async function pickImages(multiple: boolean) {
 }
 
 export async function pickVideos(multiple: boolean) {
-  const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (status !== "granted") {
-    Alert.alert("Permission denied", "Allow gallery access.");
-    return [] as Picked[];
-  }
-
   const res = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["videos"] as any,
     allowsMultipleSelection: multiple,
@@ -185,9 +173,7 @@ export async function uploadVendorAsset(
   try {
     const contentType = file.mimeType || fallbackContentType;
 
-    const base64 = await FileSystem.readAsStringAsync(file.uri, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
+    const base64 = await new File(file.uri).base64();
     const buffer = decode(base64);
 
     const { data, error } = await uploadCreateShopAsset({

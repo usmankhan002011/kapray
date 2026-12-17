@@ -572,13 +572,6 @@ export default function Q06B3ReadyVariants() {
   }, []);
 
   const pickVariantImages = useCallback(async (variantId: string) => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-    if (!perm.granted) {
-      Alert.alert("Permission needed", "Please allow photo library access.");
-      return;
-    }
-
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsMultipleSelection: true,

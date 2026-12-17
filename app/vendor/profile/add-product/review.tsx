@@ -47,11 +47,6 @@ type ProductCategory =
   | "unstitched_dyeing_tailoring"
   | "stitched_ready";
 
-type ReadyVariantSize = {
-  size: string;
-  qty: number;
-};
-
 type ReadyVariant = SharedReadyVariant & {
   title?: string;
   color?: string;
@@ -1474,22 +1469,7 @@ export default function AddProductReviewScreen() {
   );
 }
 
-const stylesVars = {
-  bg: "#F8FAFC",
-  cardBg: "#FFFFFF",
-  border: "#E5E7EB",
-  borderSoft: "#E5E7EB",
-  blue: "#2563EB",
-  blueSoft: "#EEF4FF",
-  text: "#0F172A",
-  subText: "#475569",
-  mutedText: "#64748B",
-  placeholder: "#94A3B8",
-  danger: "#B91C1C",
-  dangerSoft: "#FEE2E2",
-  dangerBorder: "#FCA5A5",
-  white: "#FFFFFF",
-};
+const stylesVars = apColors;
 
 const styles = StyleSheet.create({
   content: {
@@ -1662,7 +1642,7 @@ const styles = StyleSheet.create({
     borderRadius: apRadii.control,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },

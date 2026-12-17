@@ -12,7 +12,7 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import { getVendorAddProductSettings } from "@/services/vendor/addProduct";
 import { apColors, apStyles } from "@/components/product/addProductStyles";
@@ -437,83 +437,6 @@ const MultiSelectGroup = ({
   );
 };
 
-const SingleSelectGroup = ({
-  title,
-  items,
-  selected,
-  onSelect,
-}: {
-  title: string;
-  items: string[];
-  selected: string;
-  onSelect: (item: string) => void;
-}) => {
-  if (!items.length) {
-    return (
-      <Text style={[apStyles.metaHint, { marginTop: 8 }]}>
-        {title}:{" "}
-        <Text style={{ fontWeight: "700", color: apColors.text }}>—</Text>
-      </Text>
-    );
-  }
-
-  return (
-    <View style={{ marginTop: 10 }}>
-      <Text
-        style={{
-          fontSize: 12,
-          fontWeight: "700",
-          color: apColors.text,
-          marginBottom: 6,
-        }}
-      >
-        {title}
-      </Text>
-
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {items.map((item) => {
-          const isSelected = selected === item;
-
-          return (
-            <Pressable
-              key={`${title}-${item}`}
-              onPress={() => onSelect(item)}
-              style={({ pressed }) => [
-                {
-                  width: "48%",
-                  minHeight: 28,
-                  paddingVertical: 5,
-                  paddingHorizontal: 6,
-                  borderRadius: 10,
-                  borderWidth: 1,
-                  borderColor: isSelected ? apColors.blue : "#D7E3FF",
-                  backgroundColor: isSelected
-                    ? apColors.blue
-                    : apColors.blueSoft,
-                  alignItems: "center",
-                  justifyContent: "center",
-                },
-                pressed ? apStyles.pressed : null,
-              ]}
-            >
-              <Text
-                style={{
-                  fontSize: 10,
-                  fontWeight: "700",
-                  color: isSelected ? "#FFFFFF" : apColors.blue,
-                  textAlign: "center",
-                }}
-              >
-                {item}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-};
-
 const TailoringPresetCard = memo(function TailoringPresetCard({
   preset,
   idx,
@@ -558,11 +481,12 @@ const TailoringPresetCard = memo(function TailoringPresetCard({
   const allowedSleeve = preset.allowed_sleeve_variations ?? [];
   const allowedTrouser = preset.allowed_trouser_variations ?? [];
 
-  useEffect(() => {
-    const n = safeCostNumber(String(preset.extra_cost_pkr ?? ""));
-    const next = n > 0 ? String(n) : "";
-    setExtraCostText((prev) => (safeCostNumber(prev) === n ? prev : next));
-  }, [preset.extra_cost_pkr]);
+  const [previousCost, setPreviousCost] = useState(preset.extra_cost_pkr);
+  if (previousCost !== preset.extra_cost_pkr) {
+    setPreviousCost(preset.extra_cost_pkr);
+    const cost = safeCostNumber(String(preset.extra_cost_pkr ?? ""));
+    if (safeCostNumber(extraCostText) !== cost) setExtraCostText(cost > 0 ? String(cost) : "");
+  }
 
   return (
     <View
@@ -868,13 +792,10 @@ export default function Q06B2TailoringStyles() {
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
   const isReturnFlow = Boolean(returnTo);
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
-  const ctx = useProductDraft() as any;
-  const { draft } = ctx;
+  const { draft, patchSpec } = useProductDraft() as any;
 
   const category = inferCategoryFromDraft(draft);
   const needsTailoring = category === "unstitched_dyeing_tailoring";
@@ -930,21 +851,6 @@ export default function Q06B2TailoringStyles() {
   });
   const pendingExtraCostsRef = useRef<Record<string, string>>({});
 
-  function patchSpec(patch: any) {
-    if (typeof ctx.setSpec === "function") {
-      ctx.setSpec((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        spec: { ...(prev?.spec ?? {}), ...patch },
-      }));
-      return;
-    }
-    draft.spec = { ...(draft?.spec ?? {}), ...patch };
-  }
-
   function updatePreset(
     presetId: string,
     updater: (prev: TailoringStylePreset) => TailoringStylePreset,
@@ -982,7 +888,10 @@ export default function Q06B2TailoringStyles() {
 
   function removePreset(presetId: string) {
     delete pendingExtraCostsRef.current[presetId];
-    setStylePresets((prev) => prev.filter((p) => p.id !== presetId));
+    setStylePresets((prev) => {
+      const remaining = prev.filter((p) => p.id !== presetId);
+      return remaining.length ? remaining : [createEmptyStylePreset(includesTrouser)];
+    });
   }
 
   function addPreset() {
@@ -993,12 +902,6 @@ export default function Q06B2TailoringStyles() {
   }
 
   async function pickPresetImages(presetId: string) {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert("Permission needed", "Please allow photo library access.");
-      return;
-    }
-
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsMultipleSelection: true,
@@ -1163,12 +1066,8 @@ export default function Q06B2TailoringStyles() {
     neckOptions,
     sleeveOptions,
     trouserOptions,
+    patchSpec,
   ]);
-
-  useEffect(() => {
-    if (!needsTailoring || stylePresets.length) return;
-    setStylePresets([createEmptyStylePreset(includesTrouser)]);
-  }, [needsTailoring, includesTrouser, stylePresets.length]);
 
   const canContinue = useMemo(() => {
     if (!vendorId) return false;

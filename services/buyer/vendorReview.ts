@@ -54,7 +54,7 @@ export async function submitVendorReview(
   if (order.status.trim().toLowerCase() !== "delivered") {
     return "order_not_delivered";
   }
-  if (order.buyer_auth_user_id && order.buyer_auth_user_id !== auth.user.id) {
+  if (order.buyer_auth_user_id !== auth.user.id) {
     return "not_order_owner";
   }
 
@@ -64,9 +64,6 @@ export async function submitVendorReview(
     order_id: input.orderId,
     rating: input.rating,
     comment: input.comment.trim() || null,
-    is_verified_purchase: true,
-    is_public: true,
-    is_hidden: false,
   };
 
   const { error } = await appSupabase.from("vendor_reviews").insert(review);

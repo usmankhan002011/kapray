@@ -40,7 +40,7 @@ export default function WorkSubTypesModal() {
   const parentName = safeStr(pickFirstString((params as any)?.parentName));
   const returnTo = pickFirstString((params as any)?.returnTo);
 
-  const { draft, setWorkTypeIds } = useProductDraft() as any;
+  const { draft, patchSpec } = useProductDraft() as any;
 
   const parentCode = isWorkParentCode(parentCodeRaw) ? parentCodeRaw : null;
   const items: WorkSubTypeItem[] = parentCode ? getWorkSubTypes(parentCode) : [];
@@ -88,9 +88,6 @@ export default function WorkSubTypesModal() {
 
     const flatNames = flattenWorkSubTypeNames(nextMap);
 
-    (draft.spec as any).workSubTypeMap = nextMap;
-    (draft.spec as any).workSubTypeNames = flatNames;
-
     const currentIds = Array.isArray(draft?.spec?.workTypeIds)
       ? [...draft.spec.workTypeIds]
       : [];
@@ -109,8 +106,12 @@ export default function WorkSubTypesModal() {
       nextNames = nextNames.filter((x) => x !== parentName);
     }
 
-    (draft.spec as any).workTypeNames = nextNames;
-    setWorkTypeIds(nextIds);
+    patchSpec({
+      workTypeIds: nextIds,
+      workTypeNames: nextNames,
+      workSubTypeMap: nextMap,
+      workSubTypeNames: flatNames,
+    });
 
     close();
   }

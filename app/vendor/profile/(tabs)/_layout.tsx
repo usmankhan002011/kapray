@@ -1,5 +1,7 @@
 // app/vendor/profile/(tabs)/_layout.tsx
-import { Tabs } from "expo-router";
+import { screenColors as stylesVars } from "@/constants/theme";
+import { fontFamilies } from "@/constants/typography";
+import { Tabs } from "expo-router/js-tabs";
 import { View, Text, StyleSheet } from "react-native";
 
 function CircleTab({ label, focused }: { label: string; focused: boolean }) {
@@ -51,26 +53,6 @@ export default function VendorProfileTabsLayout() {
   );
 }
 
-const stylesVars = {
-  bg: "#F8FAFC",
-  cardBg: "#FFFFFF",
-  border: "#E5E7EB",
-  borderSoft: "#E5E7EB",
-  blue: "#2563EB",
-  blueSoft: "#EEF4FF",
-  text: "#0F172A",
-  subText: "#475569",
-  mutedText: "#64748B",
-  placeholder: "#94A3B8",
-  danger: "#B91C1C",
-  dangerSoft: "#FEE2E2",
-  dangerBorder: "#FCA5A5",
-  overlayDark: "rgba(0,0,0,0.58)",
-  overlaySoft: "rgba(255,255,255,0.14)",
-  white: "#FFFFFF",
-  black: "#000000",
-};
-
 const styles = StyleSheet.create({
   tabBar: {
     height: 66,
@@ -87,7 +69,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -98,7 +80,7 @@ const styles = StyleSheet.create({
 
   circleText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fontFamilies.bold,
     color: stylesVars.blue,
   },
 

@@ -23,7 +23,7 @@ import {
 } from "@/services/vendor/updateProduct";
 import { useAppSelector } from "@/store/hooks";
 import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system";
+import { File } from "expo-file-system";
 import { decode } from "base64-arraybuffer";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import FastNumberInput from "@/components/product/add-product/FastNumberInput";
@@ -123,7 +123,6 @@ import type {
   NewMadeOrderVariantDraft,
   NewReadyVariantDraft,
   NewTailoringStyleDraft,
-  ProductCategory,
   ProductRow,
   ProductTailoringSelections,
   VendorTailoringOptions,
@@ -269,13 +268,13 @@ export default function UpdateProductScreen() {
     [router],
   );
 
-  const [loadingList, setLoadingList] = useState(false);
+  const [, setLoadingList] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savingMedia, setSavingMedia] = useState(false);
   const [vendorLoading, setVendorLoading] = useState(false);
 
   const [products, setProducts] = useState<ProductRow[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const selectedId = routeProductId;
   const selected = useMemo(() => {
     return products.find((p) => p.id === selectedId) ?? null;
   }, [products, selectedId]);
@@ -625,15 +624,10 @@ export default function UpdateProductScreen() {
     }, [goToProducts]),
   );
 
-  useEffect(() => {
-    if (routeProductId != null) {
-      setSelectedId(routeProductId);
-    }
-  }, [routeProductId]);
-
-  useEffect(() => {
-    if (!selected) return;
-
+  // Media uploads replace the row without changing the product being edited.
+  const [editingId, setEditingId] = useState<number | null>(null);
+  if (selected && editingId !== selected.id) {
+    setEditingId(selected.id);
     setTitle(safeText(selected.title));
     setMoreDescription(
       safeText(safeJson(selected.spec)?.more_description ?? ""),
@@ -683,7 +677,7 @@ export default function UpdateProductScreen() {
 
     const dyeCostFromPrice = safeNumOrZero(price?.dyeing_cost_pkr ?? 0);
     const dyeCostFromSpec = safeNumOrZero(spec?.dyeing_cost_pkr ?? 0);
-    setDyeingCost(dyeCostFromPrice > 0 ? dyeCostFromPrice : dyeCostFromSpec);
+    setDyeingCost(dyeOn ? dyeCostFromPrice || dyeCostFromSpec : 0);
 
     const tailorOn = Boolean(spec?.tailoring_enabled);
     setTailoringEnabled(tailorOn);
@@ -691,9 +685,34 @@ export default function UpdateProductScreen() {
     const tailorCostFromPrice = safeNumOrZero(price?.tailoring_cost_pkr ?? 0);
     const tailorCostFromSpec = safeNumOrZero(spec?.tailoring_cost_pkr ?? 0);
     setTailoringCost(
-      tailorCostFromPrice > 0 ? tailorCostFromPrice : tailorCostFromSpec,
+      tailorOn ? tailorCostFromPrice || tailorCostFromSpec : 0,
     );
 
+    const daysFromSpec = safeNumOrZero(spec?.tailoring_turnaround_days ?? 0);
+    setTailoringTurnaroundDays(tailorOn ? daysFromSpec : 0);
+
+    setSelectedTailoringStyles(
+      tailorOn ? readProductTailoringSelections(spec) : emptyTailoringSelections(),
+    );
+    setStitchedVariants(readEditableStitchedVariants(selected));
+    const nextSimpleReadyInventory = readEditableSimpleReadyInventory(selected);
+    setSimpleReadyInventory(nextSimpleReadyInventory);
+    setSimpleReadyInventoryActive(nextSimpleReadyInventory.length > 0);
+    setNewReadyVariants([]);
+    setNewMadeOrderVariants([]);
+    setNewTailoringStyles(
+      tailorOn && readTailoringStylePresets(spec).length === 0
+        ? [makeEmptyTailoringStyleDraft()]
+        : [],
+    );
+  }
+
+  // Vendor regions can arrive after the product. Only refresh delivery fields.
+  const deliveryKey = JSON.stringify([selected?.id, vendorExportRegions]);
+  const [previousDeliveryKey, setPreviousDeliveryKey] = useState("");
+  if (selected && previousDeliveryKey !== deliveryKey) {
+    setPreviousDeliveryKey(deliveryKey);
+    const spec = safeJson(selected.spec);
     const selectedDeliveryPolicy = normalizeDeliveryPolicy(
       spec?.delivery_policy,
       vendorExportRegions,
@@ -714,37 +733,7 @@ export default function UpdateProductScreen() {
     }
     setExportDeliveryModes(nextExportModes);
     setExportDeliveryAmountTexts(nextExportAmounts);
-
-    const daysFromSpec = safeNumOrZero(spec?.tailoring_turnaround_days ?? 0);
-    setTailoringTurnaroundDays(daysFromSpec);
-
-    setSelectedTailoringStyles(readProductTailoringSelections(spec));
-    setStitchedVariants(readEditableStitchedVariants(selected));
-    const nextSimpleReadyInventory = readEditableSimpleReadyInventory(selected);
-    setSimpleReadyInventory(nextSimpleReadyInventory);
-    setSimpleReadyInventoryActive(nextSimpleReadyInventory.length > 0);
-    setNewReadyVariants([]);
-    setNewMadeOrderVariants([]);
-    setNewTailoringStyles(
-      tailorOn && readTailoringStylePresets(spec).length === 0
-        ? [makeEmptyTailoringStyleDraft()]
-        : [],
-    );
-  }, [selected, vendorExportRegions]);
-
-  useEffect(() => {
-    if (!dyeingEnabled && dyeingCost !== 0) setDyeingCost(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dyeingEnabled]);
-
-  useEffect(() => {
-    if (!tailoringEnabled) {
-      if (tailoringCost !== 0) setTailoringCost(0);
-      if (tailoringTurnaroundDays !== 0) setTailoringTurnaroundDays(0);
-      setSelectedTailoringStyles(emptyTailoringSelections());
-      setNewTailoringStyles([]);
-    }
-  }, [tailoringCost, tailoringEnabled, tailoringTurnaroundDays]);
+  }
 
   const inventoryEditable = useMemo(() => {
     if (!selected) return false;
@@ -921,18 +910,6 @@ export default function UpdateProductScreen() {
     () => readTailoringStylePresets(selected?.spec),
     [selected?.spec],
   );
-
-  useEffect(() => {
-    if (!tailoringEnabled) return;
-    if (existingTailoringStylePresets.length || newTailoringStyles.length) {
-      return;
-    }
-    setNewTailoringStyles([makeEmptyTailoringStyleDraft()]);
-  }, [
-    tailoringEnabled,
-    existingTailoringStylePresets.length,
-    newTailoringStyles.length,
-  ]);
 
   const missingNewStyleImageMessage = useMemo(() => {
     if (priceMode === "stitched_total" && !Boolean(selected?.made_on_order)) {
@@ -1878,9 +1855,7 @@ export default function UpdateProductScreen() {
     const ext = extFromUri(args.uri) || (args.kind === "image" ? "jpg" : "mp4");
     const contentType = guessContentTypeFromExt(ext);
 
-    const base64 = await FileSystem.readAsStringAsync(args.uri, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
+    const base64 = await new File(args.uri).base64();
     const arrayBuffer = decode(base64);
 
     const folder = args.kind === "image" ? "images" : "videos";
@@ -1898,12 +1873,6 @@ export default function UpdateProductScreen() {
   }
 
   async function pickNewTailoringStyleImages(index: number) {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Permission needed", "Please allow media library access.");
-      return;
-    }
-
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       quality: 0.9,
@@ -1927,12 +1896,6 @@ export default function UpdateProductScreen() {
   }
 
   async function pickNewReadyVariantImages(index: number) {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Permission needed", "Please allow media library access.");
-      return;
-    }
-
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       quality: 0.9,
@@ -1956,12 +1919,6 @@ export default function UpdateProductScreen() {
   }
 
   async function pickNewMadeOrderVariantImages(index: number) {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Permission needed", "Please allow media library access.");
-      return;
-    }
-
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       quality: 0.9,
@@ -1990,12 +1947,6 @@ export default function UpdateProductScreen() {
       return;
     }
     if (savingMedia) return;
-
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Permission needed", "Please allow media library access.");
-      return;
-    }
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: kind === "image" ? ["images"] : ["videos"],
@@ -2658,11 +2609,14 @@ export default function UpdateProductScreen() {
                             blouseNeckOptions={blouseNeckOptions}
                             sleeveOptions={sleeveOptions}
                             trouserOptions={trouserOptions}
-                            onDiscard={(styleIndex) =>
-                              setNewTailoringStyles((prev) =>
-                                prev.filter((_, i) => i !== styleIndex),
-                              )
-                            }
+                            onDiscard={(styleIndex) => {
+                              const remaining = newTailoringStyles.filter((_, i) => i !== styleIndex);
+                              setNewTailoringStyles(
+                                remaining.length || existingTailoringStylePresets.length
+                                  ? remaining
+                                  : [makeEmptyTailoringStyleDraft()],
+                              );
+                            }}
                             onTitleChange={(styleIndex, value) =>
                               updateNewTailoringStyle(styleIndex, (prev) => ({
                                 ...prev,

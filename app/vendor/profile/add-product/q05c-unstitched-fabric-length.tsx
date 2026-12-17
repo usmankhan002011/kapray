@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
-import { Alert, StyleSheet, Text, type TextInput, View } from "react-native";
+import { Alert, StyleSheet, Text, type TextInputInstance, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import { apColors } from "@/components/product/addProductStyles";
 import {
@@ -151,17 +151,14 @@ function toNumberMap(textMap: Record<SizeKey, string>): Partial<Record<SizeKey, 
 export default function Q05CUnstitchedFabricLength() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
-  const ctx = useProductDraft() as any;
-  const { draft } = ctx;
+  const { draft, patchSpec } = useProductDraft() as any;
 
   const [fabricWidthText, setFabricWidthText] = useState<string>(
     getInitialFabricWidthTextFromDraft(draft),
@@ -182,23 +179,6 @@ export default function Q05CUnstitchedFabricLength() {
   const category = inferCategoryFromDraft(draft);
   const needsServices =
     category === "unstitched_dyeing" || category === "unstitched_dyeing_tailoring";
-
-  function patchSpec(patch: any) {
-    if (typeof ctx.setSpec === "function") {
-      ctx.setSpec((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        spec: { ...(prev?.spec ?? {}), ...patch },
-      }));
-      return;
-    }
-
-    draft.spec = { ...(draft?.spec ?? {}), ...patch };
-  }
 
   const finalSizeLengthMap = useMemo(() => {
     return toNumberMap({

@@ -24,7 +24,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
+  type TextInputInstance,
   View,
 } from "react-native";
 
@@ -108,13 +108,13 @@ export default function CreateShopScreen() {
   const currentStep = STEPS[stepIndex];
   const isLastStep = stepIndex === STEPS.length - 1;
 
-  const ownerRef = useRef<TextInput>(null);
-  const emailRef = useRef<TextInput>(null);
-  const mobileRef = useRef<TextInput>(null);
-  const landlineRef = useRef<TextInput>(null);
-  const shopRef = useRef<TextInput>(null);
-  const addressRef = useRef<TextInput>(null);
-  const locationRef = useRef<TextInput>(null);
+  const ownerRef = useRef<TextInputInstance>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const mobileRef = useRef<TextInputInstance>(null);
+  const landlineRef = useRef<TextInputInstance>(null);
+  const shopRef = useRef<TextInputInstance>(null);
+  const addressRef = useRef<TextInputInstance>(null);
+  const locationRef = useRef<TextInputInstance>(null);
 
   useEffect(() => {
     if (stepIndex !== 0) return;
@@ -322,8 +322,6 @@ export default function CreateShopScreen() {
     let vendorCreatedAt: string | null = null;
 
     const vendorPayload = {
-      owner_user_id: authUserId,
-      auth_user_id: authUserId,
       name: form.ownerName.trim(),
       email: form.email.trim(),
       mobile: form.mobile.trim(),
@@ -343,7 +341,9 @@ export default function CreateShopScreen() {
       export_regions: normalizedExportRegions,
       tailoring_options: normalizedTailoringOptions,
       location: form.address.trim(),
-      status: "pending",
+      status: existingVendor?.status === "active" || existingVendor?.status === "approved"
+        ? existingVendor.status
+        : "pending",
     };
 
     if (existingVendor?.id) {
@@ -365,7 +365,11 @@ export default function CreateShopScreen() {
       vendorCreatedAt = existingVendor.created_at ?? null;
     } else {
       const { data: vendorRow, error: insertError } =
-        await createShopVendor(vendorPayload);
+        await createShopVendor({
+          ...vendorPayload,
+          owner_user_id: authUserId,
+          auth_user_id: authUserId,
+        });
 
       if (insertError || !vendorRow?.id) {
         setSaving(false);
@@ -429,8 +433,6 @@ export default function CreateShopScreen() {
     const certificate_paths = certPath ? [certPath] : null;
 
     const { error: upErr } = await updateShopVendor(vendor_id, {
-      owner_user_id: authUserId,
-      auth_user_id: authUserId,
       profile_image_path: profilePath,
       banner_path: bannerPath,
       certificate_paths,
@@ -451,7 +453,6 @@ export default function CreateShopScreen() {
       exports_enabled: Boolean(form.exportsEnabled),
       export_regions: normalizedExportRegions,
       tailoring_options: normalizedTailoringOptions,
-      status: "pending",
     });
 
     setSaving(false);
@@ -495,7 +496,7 @@ export default function CreateShopScreen() {
         exports_enabled: Boolean(form.exportsEnabled),
         export_regions: normalizedExportRegions,
         tailoring_options: normalizedTailoringOptions,
-        status: "pending",
+        status: vendorPayload.status,
         owner_name: form.ownerName.trim(),
         banner_url: bannerPath,
         images: imagePaths.length
@@ -593,7 +594,7 @@ export default function CreateShopScreen() {
   const [videoThumbByUri, setVideoThumbByUri] = useState<
     Record<string, string>
   >({});
-  const [selectedVideoUri, setSelectedVideoUri] = useState<string>("");
+  const [requestedVideoUri, setSelectedVideoUri] = useState<string>("");
 
   const ensureVideoThumb = useCallback(
     async (videoUri: string) => {
@@ -617,33 +618,20 @@ export default function CreateShopScreen() {
     [videoThumbByUri],
   );
 
+  const selectedVideoUri = form.videos.some((v) => v.uri === requestedVideoUri)
+    ? requestedVideoUri
+    : form.videos.find((v) => v.uri)?.uri ?? "";
+
   useEffect(() => {
     const list = form.videos.map((v) => v.uri).filter(Boolean);
-    if (!list.length) {
-      setSelectedVideoUri("");
-      return;
-    }
-
-    if (!selectedVideoUri || !list.includes(selectedVideoUri)) {
-      setSelectedVideoUri(list[0]);
-    }
-
     (async () => {
       for (let i = 0; i < list.length; i++) {
         await ensureVideoThumb(list[i]);
       }
     })();
-  }, [ensureVideoThumb, form.videos, selectedVideoUri]);
+  }, [ensureVideoThumb, form.videos]);
 
-  const player = useVideoPlayer(selectedVideoUri || "");
-
-  useEffect(() => {
-    try {
-      if (player) player.loop = false;
-    } catch {
-      // ignore
-    }
-  }, [player]);
+  const player = useVideoPlayer(selectedVideoUri || null);
 
   const shopImageUris = useMemo(
     () => form.images.map((x) => x.uri).filter(Boolean),
@@ -1294,7 +1282,7 @@ export default function CreateShopScreen() {
                   <VideoView
                     player={player}
                     style={styles.video}
-                    allowsFullscreen
+                    fullscreenOptions={{ enable: true }}
                     allowsPictureInPicture
                   />
                 </View>

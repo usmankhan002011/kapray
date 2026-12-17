@@ -1,7 +1,7 @@
-import type { Href, Router } from "expo-router";
+import type { Href, ImperativeRouter } from "expo-router";
 
 export function closeProductModal(
-  router: Router,
+  router: ImperativeRouter,
   returnTo: string | null | undefined,
   fallback: Href = "/vendor/profile/add-product",
 ) {

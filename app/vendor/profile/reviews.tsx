@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -50,7 +50,7 @@ export default function VendorReviewsScreen() {
 
   const vendorId = selectedVendor?.id ?? null;
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(vendorId));
   const [summary, setSummary] = useState<VendorReviewSummaryRow | null>(null);
   const [reviews, setReviews] = useState<ReviewListItem[]>([]);
   const reviewCount = summary?.review_count ?? 0;
@@ -71,42 +71,41 @@ export default function VendorReviewsScreen() {
     [summary],
   );
 
-  const fetchReviews = useCallback(async () => {
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  useEffect(() => {
     if (!vendorId) return;
-
-    try {
-      setLoading(true);
-
-      const [
+    let current = true;
+    void Promise.all([
+      getVendorReviewSummary(vendorId),
+      getVendorReviews(vendorId),
+    ])
+      .then(([
         { data: summaryData, error: summaryError },
         { data: reviewData, error: reviewError },
-      ] = await Promise.all([
-        getVendorReviewSummary(vendorId),
-        getVendorReviews(vendorId),
-      ]);
+      ]) => {
+        if (!current) return;
+        if (summaryError) {
+          Alert.alert("Error", summaryError.message);
+          return;
+        }
 
-      if (summaryError) {
-        Alert.alert("Error", summaryError.message);
-        return;
-      }
+        if (reviewError) {
+          Alert.alert("Error", reviewError.message);
+          return;
+        }
 
-      if (reviewError) {
-        Alert.alert("Error", reviewError.message);
-        return;
-      }
-
-      setSummary((summaryData as VendorReviewSummaryRow | null) ?? null);
-      setReviews((reviewData as ReviewListItem[] | null) ?? []);
-    } catch (e: any) {
-      Alert.alert("Error", e?.message ?? "Could not load reviews.");
-    } finally {
-      setLoading(false);
-    }
-  }, [vendorId]);
-
-  useEffect(() => {
-    fetchReviews();
-  }, [fetchReviews]);
+        setSummary((summaryData as VendorReviewSummaryRow | null) ?? null);
+        setReviews((reviewData as ReviewListItem[] | null) ?? []);
+      })
+      .catch((e: unknown) => {
+        if (!current) return;
+        Alert.alert("Error", (e as Error)?.message ?? "Could not load reviews.");
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => { current = false; };
+  }, [vendorId, refreshVersion]);
 
   if (!vendorId) {
     return (
@@ -172,7 +171,11 @@ export default function VendorReviewsScreen() {
       <View style={styles.commentsHeader}>
         <Text style={styles.section}>Comments</Text>
         <Pressable
-          onPress={fetchReviews}
+          onPress={() => {
+              if (!vendorId) return;
+              setLoading(true);
+              setRefreshVersion((v) => v + 1);
+            }}
           disabled={loading}
           style={({ pressed }) => [
             styles.actionBtn,

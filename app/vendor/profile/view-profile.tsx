@@ -1,3 +1,4 @@
+import { screenColors as stylesVars } from "@/constants/theme";
 import React, {
   useCallback,
   useEffect,
@@ -21,6 +22,7 @@ import {
   Dimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useCertificateUrls } from "@/hooks/useCertificateUrls";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setSelectedVendor } from "@/store/vendorSlice";
 import { VideoView, useVideoPlayer } from "expo-video";
@@ -89,6 +91,51 @@ function joinOrDash(items?: string[] | null) {
   return Array.isArray(items) && items.length ? items.join(", ") : "—";
 }
 
+async function openExternal(url: string) {
+  const u = String(url || "").trim();
+  if (!u) return;
+
+  const ok = await Linking.canOpenURL(u);
+  if (!ok) {
+    Alert.alert("Cannot open", u);
+    return;
+  }
+  Linking.openURL(u);
+}
+
+const Field = ({ label, value }: { label: string; value: any }) => (
+  <View style={styles.row}>
+    <Text style={styles.label}>{label}</Text>
+    <Text style={styles.value}>{safeText(value)}</Text>
+  </View>
+);
+
+const OpenLink = ({
+  label,
+  url,
+}: {
+  label: string;
+  url: string | null | undefined;
+}) => (
+  <View style={styles.row}>
+    <Text style={styles.label}>{label}</Text>
+    {!!(url || "").trim() ? (
+      <Text
+        style={styles.link}
+        onPress={async () => {
+          const u = String(url).trim();
+          await openExternal(u);
+        }}
+        numberOfLines={1}
+      >
+        {String(url).trim()}
+      </Text>
+    ) : (
+      <Text style={styles.value}>—</Text>
+    )}
+  </View>
+);
+
 export default function VendorProfileScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -100,20 +147,17 @@ export default function VendorProfileScreen() {
 
   const vendorId = selectedVendor?.id ?? null;
 
-  const [vendor, setVendor] = useState<VendorRow | null>(
-    selectedVendor ? (selectedVendor as any) : null,
-  );
-
+  const vendor = selectedVendor ?? null;
   const [loading, setLoading] = useState(false);
   const [reviewSummary, setReviewSummary] = useState<ReviewSummaryRow | null>(
     null,
   );
 
-  const [profileUrl, setProfileUrl] = useState<string | null>(null);
-  const [bannerUrl, setBannerUrl] = useState<string | null>(null);
-  const [shopImageUrls, setShopImageUrls] = useState<string[]>([]);
-  const [certificateUrls, setCertificateUrls] = useState<string[]>([]);
-  const [videoUrls, setVideoUrls] = useState<string[]>([]);
+  const profileUrl = getVendorMediaUrl(vendor?.profile_image_path);
+  const bannerUrl = getVendorMediaUrl(vendor?.banner_path);
+  const shopImageUrls = useMemo(() => getVendorMediaUrls(vendor?.shop_image_paths), [vendor?.shop_image_paths]);
+  const certificateUrls = useCertificateUrls(vendor?.certificate_paths);
+  const videoUrls = useMemo(() => getVendorMediaUrls(vendor?.shop_video_paths), [vendor?.shop_video_paths]);
 
   const [videoThumbs, setVideoThumbs] = useState<Record<string, string>>({});
   const [thumbLoading, setThumbLoading] = useState<Record<string, boolean>>({});
@@ -123,7 +167,7 @@ export default function VendorProfileScreen() {
   const [gallery, setGallery] = useState<string[]>([]);
   const flatListRef = useRef<FlatList<string>>(null);
 
-  const [selectedVideoUrl, setSelectedVideoUrl] = useState<string>("");
+  const [requestedVideoUrl, setSelectedVideoUrl] = useState<string>("");
 
   const goBackToSettings = useCallback(() => {
     if (viewerVisible) {
@@ -153,18 +197,6 @@ export default function VendorProfileScreen() {
     return shop || owner || "Vendor Profile";
   }, [vendor]);
 
-  async function openExternal(url: string) {
-    const u = String(url || "").trim();
-    if (!u) return;
-
-    const ok = await Linking.canOpenURL(u);
-    if (!ok) {
-      Alert.alert("Cannot open", u);
-      return;
-    }
-    Linking.openURL(u);
-  }
-
   async function fetchVendor() {
     if (!vendorId) {
       Alert.alert("No vendor selected", "Create/select a vendor first.");
@@ -175,7 +207,6 @@ export default function VendorProfileScreen() {
       setLoading(true);
 
       const row = (await getVendorProfile(vendorId)) as unknown as VendorRow;
-      setVendor(row);
 
       dispatch(
         setSelectedVendor({
@@ -190,63 +221,26 @@ export default function VendorProfileScreen() {
     }
   }
 
-  const fetchReviewSummary = useCallback(async () => {
+  useEffect(() => {
     if (!vendorId) return;
-
-    try {
-      const data = await getVendorProfileReviewSummary(vendorId);
-      setReviewSummary((data as ReviewSummaryRow | null) ?? null);
-    } catch {
-      // Keep the profile usable when review summary loading fails.
-    }
+    let current = true;
+    getVendorProfileReviewSummary(vendorId)
+      .then((data) => {
+        if (current) setReviewSummary((data as ReviewSummaryRow | null) ?? null);
+      })
+      .catch(() => {
+        if (current) setReviewSummary(null);
+      });
+    return () => { current = false; };
   }, [vendorId]);
-
-  function hydrateMedia(v: VendorRow | null) {
-    if (!v) {
-      setProfileUrl(null);
-      setBannerUrl(null);
-      setShopImageUrls([]);
-      setCertificateUrls([]);
-      setVideoUrls([]);
-      return;
-    }
-
-    setProfileUrl(getVendorMediaUrl(v.profile_image_path));
-    setBannerUrl(getVendorMediaUrl(v.banner_path));
-    setShopImageUrls(getVendorMediaUrls(v.shop_image_paths));
-    setCertificateUrls(getVendorMediaUrls(v.certificate_paths));
-    setVideoUrls(getVendorMediaUrls(v.shop_video_paths));
-  }
-
-  useEffect(() => {
-    setVendor(selectedVendor ? (selectedVendor as any) : null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vendorId]);
-
-  useEffect(() => {
-    hydrateMedia(vendor);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    vendor?.id,
-    vendor?.profile_image_path,
-    vendor?.banner_path,
-    JSON.stringify(vendor?.shop_image_paths || []),
-    JSON.stringify(vendor?.certificate_paths || []),
-    JSON.stringify(vendor?.shop_video_paths || []),
-  ]);
-
-  useEffect(() => {
-    fetchReviewSummary();
-  }, [fetchReviewSummary]);
 
   useEffect(() => {
     [
       ...shopImageUrls,
-      ...certificateUrls,
       ...(profileUrl ? [profileUrl] : []),
       ...(bannerUrl ? [bannerUrl] : []),
     ].forEach((u) => u && Image.prefetch(u));
-  }, [shopImageUrls, certificateUrls, profileUrl, bannerUrl]);
+  }, [shopImageUrls, profileUrl, bannerUrl]);
 
   const openViewerAt = useCallback((imgs: string[], idx: number) => {
     const list = Array.isArray(imgs) ? imgs.filter(Boolean) : [];
@@ -276,25 +270,11 @@ export default function VendorProfileScreen() {
     return () => clearTimeout(t);
   }, [viewerVisible, currentIndex, gallery.length]);
 
-  useEffect(() => {
-    if (!videoUrls.length) {
-      setSelectedVideoUrl("");
-      return;
-    }
-    if (!selectedVideoUrl || !videoUrls.includes(selectedVideoUrl)) {
-      setSelectedVideoUrl(videoUrls[0]);
-    }
-  }, [videoUrls, selectedVideoUrl]);
+  const selectedVideoUrl = videoUrls.includes(requestedVideoUrl)
+    ? requestedVideoUrl
+    : videoUrls[0] ?? "";
 
-  const player = useVideoPlayer(selectedVideoUrl || "");
-
-  useEffect(() => {
-    try {
-      if (player) player.loop = false;
-    } catch {
-      // ignore
-    }
-  }, [player]);
+  const player = useVideoPlayer(selectedVideoUrl || null);
 
   useEffect(() => {
     let cancelled = false;
@@ -342,39 +322,6 @@ export default function VendorProfileScreen() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(videoUrls)]);
-
-  const Field = ({ label, value }: { label: string; value: any }) => (
-    <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{safeText(value)}</Text>
-    </View>
-  );
-
-  const OpenLink = ({
-    label,
-    url,
-  }: {
-    label: string;
-    url: string | null | undefined;
-  }) => (
-    <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      {!!(url || "").trim() ? (
-        <Text
-          style={styles.link}
-          onPress={async () => {
-            const u = String(url).trim();
-            await openExternal(u);
-          }}
-          numberOfLines={1}
-        >
-          {String(url).trim()}
-        </Text>
-      ) : (
-        <Text style={styles.value}>—</Text>
-      )}
-    </View>
-  );
 
   const videoTiles = useMemo(() => {
     return videoUrls.map((v, idx) => ({ videoUrl: v, idx }));
@@ -620,7 +567,7 @@ export default function VendorProfileScreen() {
                   <VideoView
                     player={player}
                     style={styles.video}
-                    allowsFullscreen
+                    fullscreenOptions={{ enable: true }}
                     allowsPictureInPicture
                   />
                 </View>
@@ -764,20 +711,6 @@ export default function VendorProfileScreen() {
   );
 }
 
-const stylesVars = {
-  bg: "#F8FAFC",
-  cardBg: "#FFFFFF",
-  border: "#E5E7EB",
-  blue: "#2563EB",
-  blueSoft: "#EEF4FF",
-  text: "#0F172A",
-  subText: "#475569",
-  mutedText: "#64748B",
-  overlayDark: "rgba(0,0,0,0.58)",
-  overlaySoft: "rgba(255,255,255,0.14)",
-  white: "#FFFFFF",
-};
-
 const styles = StyleSheet.create({
   content: {
     padding: 16,
@@ -802,7 +735,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     textAlignVertical: "center",
     overflow: "hidden",
   },

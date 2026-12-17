@@ -43,7 +43,7 @@ export default function ProductWorkDensityModal() {
   const params = useLocalSearchParams();
   const returnTo = pickFirstString((params as any)?.returnTo);
 
-  const { draft, setWorkDensityIds } = useProductDraft();
+  const { draft, patchSpec } = useProductDraft();
 
   const [items, setItems] = useState<WorkDensityItem[]>(() =>
     getFallbackWorkDensities(),
@@ -65,8 +65,6 @@ export default function ProductWorkDensityModal() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(false);
-    setErr(null);
 
     getWorkDensities()
       .then((res) => {
@@ -98,9 +96,8 @@ export default function ProductWorkDensityModal() {
   }
 
   function onClear() {
-    (draft.spec as any).workDensityNames = [];
     setSelected([]);
-    setWorkDensityIds([]);
+    patchSpec({ workDensityIds: [], workDensityNames: [] });
   }
 
   function onDone() {
@@ -109,9 +106,8 @@ export default function ProductWorkDensityModal() {
       .map((s) => safeStr(s))
       .filter(Boolean);
 
-    (draft.spec as any).workDensityNames = pickedNames;
 
-    setWorkDensityIds(selected);
+    patchSpec({ workDensityIds: selected, workDensityNames: pickedNames });
     close();
   }
 

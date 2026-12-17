@@ -14,7 +14,7 @@ import {
   ScrollView,
   StyleProp,
   Text,
-  type TextInput,
+  type TextInputInstance,
   type TextStyle,
   View,
   ViewStyle,
@@ -479,7 +479,7 @@ export function AddProductField({
 
 type AddProductInputProps = AppTextInputProps;
 
-export const AddProductInput = forwardRef<TextInput, AddProductInputProps>(
+export const AddProductInput = forwardRef<TextInputInstance, AddProductInputProps>(
   function AddProductInput(
     {
       placeholderTextColor = apColors.muted,

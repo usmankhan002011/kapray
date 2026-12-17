@@ -19,7 +19,7 @@ export const WORK_SUB_TYPES: Record<WorkParentCode, WorkSubTypeItem[]> = {
     {
       code: "zardozi",
       name: "Zardozi",
-      image: require("@/assets/work-subtype-images/metallic/zardozi.jpg")
+      image: require("@/assets/work-subtype-images/metallic/zardozi.webp")
     },
     {
       code: "dabka",
@@ -147,7 +147,7 @@ export const WORK_SUB_TYPES: Record<WorkParentCode, WorkSubTypeItem[]> = {
     {
       code: "machine_embroidery",
       name: "Machine Embroidery",
-      image: require("@/assets/work-subtype-images/machine/machine_embroidery.jpg")
+      image: require("@/assets/work-subtype-images/machine/machine_embroidery.avif")
     },
     {
       code: "computer_embroidery",

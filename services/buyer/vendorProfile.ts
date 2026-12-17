@@ -16,19 +16,9 @@ export type BuyerVendorProfile = Omit<
     VendorRow,
     | "id"
     | "created_at"
-    | "name"
     | "shop_name"
-    | "email"
-    | "mobile"
-    | "additional_mobile_numbers"
-    | "landline"
-    | "additional_landline_numbers"
-    | "address"
-    | "location"
-    | "location_url"
     | "profile_image_path"
     | "banner_path"
-    | "certificate_paths"
     | "shop_image_paths"
     | "shop_video_paths"
     | "status"
@@ -51,22 +41,12 @@ export type BuyerVendorReviewSummary = Pick<
   "average_rating" | "review_count"
 >;
 
-export const VENDOR_PROFILE_COLUMNS = `
+const VENDOR_PROFILE_COLUMNS = `
   id,
   created_at,
-  name,
   shop_name,
-  email,
-  mobile,
-  additional_mobile_numbers,
-  landline,
-  additional_landline_numbers,
-  address,
-  location,
-  location_url,
   profile_image_path,
   banner_path,
-  certificate_paths,
   shop_image_paths,
   shop_video_paths,
   status,
@@ -131,16 +111,6 @@ export function toSelectedVendor(
   return {
     id: vendor.id,
     shop_name: vendor.shop_name,
-    owner_name: vendor.name,
-    name: vendor.name,
-    mobile: vendor.mobile,
-    additional_mobile_numbers: vendor.additional_mobile_numbers,
-    landline: vendor.landline,
-    additional_landline_numbers: vendor.additional_landline_numbers,
-    email: vendor.email,
-    address: vendor.address,
-    location: vendor.location,
-    location_url: vendor.location_url,
     profile_image_path: vendor.profile_image_path,
     banner_path: vendor.banner_path,
     banner_url: getVendorMediaUrl(vendor.banner_path),

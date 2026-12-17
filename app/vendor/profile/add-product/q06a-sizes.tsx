@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import { apStyles } from "@/components/product/addProductStyles";
 import { READY_STANDARD_SIZES } from "@/data/kapray/productPieces";
@@ -63,13 +63,10 @@ export default function Q06ASizes() {
   const params = useLocalSearchParams();
   const returnTo = pickFirstString((params as any)?.returnTo) ?? "";
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
-  const ctx = useProductDraft() as any;
-  const { draft, setAvailableSizes } = ctx;
+  const { draft, setAvailableSizes, patchPrice } = useProductDraft() as any;
 
   const productCategory = safeStr((draft?.spec as any)?.product_category);
   const madeOnOrder = Boolean((draft?.spec as any)?.made_on_order ?? false);
@@ -82,21 +79,6 @@ export default function Q06ASizes() {
       isMadeOrderStitched ? ["All"] : [],
     ),
   );
-
-  function patchPrice(patch: any) {
-    if (typeof ctx.setPrice === "function") {
-      ctx.setPrice((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        price: { ...(prev?.price ?? {}), ...patch },
-      }));
-      return;
-    }
-    draft.price = { ...(draft?.price ?? {}), ...patch };
-  }
 
   const canContinue = useMemo(
     () => Boolean(vendorId) && selectedSizes.length > 0,

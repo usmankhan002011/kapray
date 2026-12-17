@@ -3,11 +3,11 @@ import {
   Alert,
   StyleSheet,
   Text,
-  type TextInput,
+  type TextInputInstance,
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import { apColors, apStyles } from "@/components/product/addProductStyles";
 import FastNumberInput from "@/components/product/add-product/FastNumberInput";
@@ -33,17 +33,14 @@ function safeStr(v: any) {
 export default function Q05AStitchedTotalCost() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
-  const ctx = useProductDraft() as any;
-  const { draft, setPriceTotal, setPriceMode } = ctx;
+  const { draft, setPriceTotal, setPriceMode, patchPrice } = useProductDraft() as any;
 
   const initial = String(draft?.price?.cost_pkr_total ?? "");
   const [text, setText] = useState<string>(initial);
@@ -58,22 +55,6 @@ export default function Q05AStitchedTotalCost() {
     : !canContinue
       ? "Enter the product cost."
       : "";
-
-  function patchPrice(patch: any) {
-    if (typeof ctx.setPrice === "function") {
-      ctx.setPrice((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        price: { ...(prev?.price ?? {}), ...patch },
-      }));
-      return;
-    }
-    // last resort (shouldn't be needed, but keeps behavior consistent)
-    draft.price = { ...(draft?.price ?? {}), ...patch };
-  }
 
   // ✅ Auto focus when screen becomes active
   useFocusEffect(

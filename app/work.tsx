@@ -22,13 +22,13 @@ import { isWorkParentCode } from "@/data/workSubTypes";
 
 const WORK_LOCAL_IMAGES: Record<string, any> = {
   designer: require("@/assets/work-images/designer.jpg"),
-  gotta: require("@/assets/work-images/gotta.jpg"),
-  machine: require("@/assets/work-images/machine.jpg"),
+  gotta: require("@/assets/work-images/gotta.webp"),
+  machine: require("@/assets/work-images/machine.webp"),
   metallic: require("@/assets/work-images/metallic.jpg"),
   mirror: require("@/assets/work-images/mirror.jpg"),
   sequin: require("@/assets/work-images/sequin.jpg"),
   stone: require("@/assets/work-images/stone.jpg"),
-  thread: require("@/assets/work-images/thread.jpg"),
+  thread: require("@/assets/work-images/thread.webp"),
 };
 
 const GRID_GAP = 10;
@@ -45,7 +45,7 @@ export default function WorkScreen() {
   );
 
   const [items, setItems] = useState<WorkTypeItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -81,8 +81,6 @@ export default function WorkScreen() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setErr(null);
 
     getWorkTypes()
       .then((res) => {

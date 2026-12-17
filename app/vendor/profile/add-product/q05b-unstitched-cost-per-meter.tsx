@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from "react";
-import { Alert, type TextInput } from "react-native";
+import { Alert, type TextInputInstance } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import { apColors } from "@/components/product/addProductStyles";
 import {
@@ -28,13 +28,11 @@ function safeInt(v: any) {
 export default function Q05BUnstitchedCostPerMeter() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
   const ctx = useProductDraft() as any;

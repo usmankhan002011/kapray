@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter, useSegments } from "expo-router";
 import { VideoView, useVideoPlayer } from "expo-video";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useVendorId } from "@/store/hooks";
 import { setSelectedVendor } from "@/store/vendorSlice";
 import {
   getVendorMediaUrl,
@@ -183,10 +183,42 @@ function parseBoolParam(v: unknown): boolean | null {
   return null;
 }
 
+const Field = ({ label, value }: { label: string; value: any }) => (
+  <View style={styles.row}>
+    <Text style={styles.label}>{label}</Text>
+    <Text style={styles.value}>{safeText(value)}</Text>
+  </View>
+);
+
+const ChipRow = ({ title, items }: { title: string; items: any }) => {
+  const list = useMemo(() => normalizeLabelList(items), [items]);
+  if (!list.length) return null;
+
+  return (
+    <View style={{ marginTop: 12 }}>
+      <Text style={styles.specTitle}>{title}</Text>
+      <View style={styles.chipsWrap}>
+        {list.map((t, idx) => (
+          <View key={`${title}-${t}-${idx}`} style={styles.chip}>
+            <Text style={styles.chipText} numberOfLines={1}>
+              {t}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+};
+
 export default function ViewProductScreen() {
+  const params = useLocalSearchParams();
+  const key = JSON.stringify([params.id ?? params.product_id, params.code ?? params.product_code]);
+  return <ProductDetail key={key} params={params} />;
+}
+
+function ProductDetail({ params }: { params: ReturnType<typeof useLocalSearchParams> }) {
   const router = useRouter();
   const segments = useSegments();
-  const params = useLocalSearchParams();
   const dispatch = useAppDispatch();
 
   // buyer route is a re-export that still renders this component
@@ -196,10 +228,7 @@ export default function ViewProductScreen() {
   }, [segments]);
 
   // (Optional) current vendor session id (safe)
-  const vendorId =
-    useAppSelector((s: any) => s?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendorSlice?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null);
+  const vendorId = useVendorId();
 
   // Accept either ?id=uuid OR ?code=V15-P0010 (also tolerate product_id/product_code)
   const productId = useMemo(() => {
@@ -249,7 +278,7 @@ export default function ViewProductScreen() {
   const flatListRef = useRef<FlatList<string>>(null);
 
   // video selection
-  const [selectedVideoUrl, setSelectedVideoUrl] = useState<string>("");
+  const [requestedVideoUrl, setSelectedVideoUrl] = useState<string>("");
 
   // ✅ Dye selection returned from palette modal (buyer chooses)
   const [selectedDyeShadeId, setSelectedDyeShadeId] = useState<string>("");
@@ -257,7 +286,9 @@ export default function ViewProductScreen() {
   const [selectedDyeLabel, setSelectedDyeLabel] = useState<string>("");
 
   // ✅ Buyer choice: wants stitching/tailoring (persist via module cache)
-  const [buyerWantsTailoring, _setBuyerWantsTailoring] = useState<boolean>(false);
+  const [tailoringChoice, _setBuyerWantsTailoring] = useState(
+    () => choiceKey ? BUYER_TAILORING_CHOICE_CACHE.get(choiceKey) ?? false : false,
+  );
 
   const setBuyerWantsTailoring = useCallback(
     (next: boolean) => {
@@ -268,7 +299,9 @@ export default function ViewProductScreen() {
   );
 
   // ✅ Buyer choice: wants dyeing (persist via module cache)
-  const [buyerWantsDyeing, _setBuyerWantsDyeing] = useState<boolean>(false);
+  const [buyerWantsDyeing, _setBuyerWantsDyeing] = useState(
+    () => choiceKey ? BUYER_DYEING_CHOICE_CACHE.get(choiceKey) ?? false : false,
+  );
 
   const setBuyerWantsDyeing = useCallback(
     (next: boolean) => {
@@ -279,58 +312,51 @@ export default function ViewProductScreen() {
   );
 
   // ✅ On entry / remount / key change: restore buyer choices from cache (does NOT rely on route params)
-  useEffect(() => {
-    if (!choiceKey) return;
-
-    const cachedTailoring = BUYER_TAILORING_CHOICE_CACHE.get(choiceKey);
-    if (typeof cachedTailoring === "boolean") _setBuyerWantsTailoring(cachedTailoring);
-
-    const cachedDyeing = BUYER_DYEING_CHOICE_CACHE.get(choiceKey);
-    if (typeof cachedDyeing === "boolean") _setBuyerWantsDyeing(cachedDyeing);
-
-    // else leave defaults false
-  }, [choiceKey]);
 
   // ✅ Handle dye params AND explicit dyeing_selected to support NO properly
-  useEffect(() => {
-    const dyeingSelected =
-      parseBoolParam((params as any)?.dyeing_selected) ??
-      parseBoolParam((params as any)?.dye_selected) ??
-      null;
+  const lastDyeRoute = useRef<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      const dyeingSelected =
+        parseBoolParam((params as any)?.dyeing_selected) ??
+        parseBoolParam((params as any)?.dye_selected) ??
+        null;
 
-    const rawId = firstParam((params as any)?.dye_shade_id ?? null);
-    const rawHex = firstParam((params as any)?.dye_hex ?? null);
-    const rawLabel = firstParam((params as any)?.dye_label ?? null);
+      const rawId = firstParam((params as any)?.dye_shade_id ?? null);
+      const rawHex = firstParam((params as any)?.dye_hex ?? null);
+      const rawLabel = firstParam((params as any)?.dye_label ?? null);
 
-    const id = rawId ? safeDecode(rawId) : "";
-    const hex = rawHex ? safeDecode(rawHex) : "";
-    const label = rawLabel ? safeDecode(rawLabel) : "";
+      const id = rawId ? safeDecode(rawId) : "";
+      const hex = rawHex ? safeDecode(rawHex) : "";
+      const label = rawLabel ? safeDecode(rawLabel) : "";
 
-    const hasDye = Boolean(id || hex || label);
+      const route = JSON.stringify([dyeingSelected, id, hex, label]);
+      if (lastDyeRoute.current === route) return;
+      lastDyeRoute.current = route;
+      const hasDye = Boolean(id || hex || label);
 
-    // If explicitly set to NO, always clear and persist NO
-    if (dyeingSelected === false) {
-      setBuyerWantsDyeing(false);
-      setSelectedDyeShadeId("");
-      setSelectedDyeHex("");
-      setSelectedDyeLabel("");
-      return;
-    }
+      // If explicitly set to NO, always clear and persist NO
+      if (dyeingSelected === false) {
+        setBuyerWantsDyeing(false);
+        setSelectedDyeShadeId("");
+        setSelectedDyeHex("");
+        setSelectedDyeLabel("");
+        return;
+      }
 
-    // If explicitly YES or any dye params exist, treat as YES
-    if (dyeingSelected === true || hasDye) {
-      setBuyerWantsDyeing(true);
+      // If explicitly YES or any dye params exist, treat as YES
+      if (dyeingSelected === true || hasDye) {
+        setBuyerWantsDyeing(true);
 
-      if (id) setSelectedDyeShadeId(id);
-      if (hex) setSelectedDyeHex(hex);
+        if (id) setSelectedDyeShadeId(id);
+        if (hex) setSelectedDyeHex(hex);
 
-      // If label not provided by modal, show hex
-      if (label) setSelectedDyeLabel(label);
-      else if (hex) setSelectedDyeLabel(hex);
-    }
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params]);
+        // If label not provided by modal, show hex
+        if (label) setSelectedDyeLabel(label);
+        else if (hex) setSelectedDyeLabel(hex);
+      }
+    }, [params, setBuyerWantsDyeing]),
+  );
 
   const resolvePublicUrl = getVendorMediaUrl;
   const resolveManyPublic = getVendorMediaUrls;
@@ -383,25 +409,11 @@ export default function ViewProductScreen() {
     return () => clearTimeout(t);
   }, [viewerVisible, currentIndex, gallery.length]);
 
-  useEffect(() => {
-    if (!videoUrls.length) {
-      setSelectedVideoUrl("");
-      return;
-    }
-    if (!selectedVideoUrl || !videoUrls.includes(selectedVideoUrl)) {
-      setSelectedVideoUrl(videoUrls[0]);
-    }
-  }, [videoUrls, selectedVideoUrl]);
+  const selectedVideoUrl = videoUrls.includes(requestedVideoUrl)
+    ? requestedVideoUrl
+    : videoUrls[0] ?? "";
 
-  const player = useVideoPlayer(selectedVideoUrl || "");
-
-  useEffect(() => {
-    try {
-      if (player) player.loop = false;
-    } catch {
-      // ignore
-    }
-  }, [player]);
+  const player = useVideoPlayer(selectedVideoUrl || null);
 
   async function openExternal(url: string) {
     const u = String(url || "").trim();
@@ -578,33 +590,6 @@ export default function ViewProductScreen() {
     imageUrls.forEach((u) => u && Image.prefetch(u));
   }, [imageUrls]);
 
-  const Field = ({ label, value }: { label: string; value: any }) => (
-    <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{safeText(value)}</Text>
-    </View>
-  );
-
-  const ChipRow = ({ title, items }: { title: string; items: any }) => {
-    const list = useMemo(() => normalizeLabelList(items), [items]);
-    if (!list.length) return null;
-
-    return (
-      <View style={{ marginTop: 12 }}>
-        <Text style={styles.specTitle}>{title}</Text>
-        <View style={styles.chipsWrap}>
-          {list.map((t, idx) => (
-            <View key={`${title}-${t}-${idx}`} style={styles.chip}>
-              <Text style={styles.chipText} numberOfLines={1}>
-                {t}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </View>
-    );
-  };
-
   const priceText = useMemo(() => {
     const price = (product as any)?.price ?? {};
     const mode = String(price?.mode ?? "");
@@ -660,12 +645,8 @@ export default function ViewProductScreen() {
   }, [videoUrls, thumbUrls]);
 
   // ✅ Detect if current viewer is the product's own vendor
-  const isVendorSelf = useMemo(() => {
-    if (isBuyerRoute) return false;
-    if (!vendorId) return false;
-    if (!product?.vendor_id) return false;
-    return String(product.vendor_id) === String(vendorId);
-  }, [isBuyerRoute, vendorId, product?.vendor_id]);
+  const isVendorSelf = !isBuyerRoute && !!vendorId && !!product?.vendor_id &&
+    String(product.vendor_id) === String(vendorId);
 
   // ✅ Only show Vendor card + View button + Purchase button for non-vendor viewers
   const showBuyerActions = isBuyerRoute ? true : !isVendorSelf;
@@ -765,11 +746,7 @@ export default function ViewProductScreen() {
     );
   }, [product, vendorOffersTailoring, isUnstitched, productTailoringEnabled, tailoringCostPkr]);
 
-  // ✅ If it becomes ineligible (e.g. product changed), auto-turn OFF buyer selection + cache it
-  useEffect(() => {
-    if (!tailoringEligible && buyerWantsTailoring) setBuyerWantsTailoring(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tailoringEligible]);
+  const buyerWantsTailoring = tailoringEligible && tailoringChoice;
 
   // ✅ Show the tailoring section more broadly so it never "disappears"
   const showTailoringSection = useMemo(() => {
@@ -861,6 +838,7 @@ export default function ViewProductScreen() {
     bannerUrl,
     imageUrls,
     priceTotalForParams,
+    productCategory,
     buyerWantsDyeing,
     selectedDyeShadeId,
     selectedDyeHex,
@@ -1212,7 +1190,7 @@ export default function ViewProductScreen() {
                   <VideoView
                     player={player}
                     style={styles.video}
-                    allowsFullscreen
+                    fullscreenOptions={{ enable: true }}
                     allowsPictureInPicture
                   />
                 </View>

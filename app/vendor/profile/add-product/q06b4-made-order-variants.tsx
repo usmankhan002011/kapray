@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import { apStyles } from "@/components/product/addProductStyles";
 import MadeOrderVariantEditor from "@/components/product/add-product/MadeOrderVariantEditor";
@@ -70,13 +70,10 @@ export default function Q06B4MadeOrderVariants() {
   const params = useLocalSearchParams();
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
-  const ctx = useProductDraft() as any;
-  const { draft, setInventoryQty } = ctx;
+  const { draft, setInventoryQty, patchSpec, patchPrice } = useProductDraft() as any;
 
   const productCategory = safeStr((draft?.spec as any)?.product_category ?? "");
   const madeOnOrder = Boolean((draft?.spec as any)?.made_on_order ?? false);
@@ -112,40 +109,6 @@ export default function Q06B4MadeOrderVariants() {
     );
   }, [editableVariants, madeOnOrder, productCategory, vendorId]);
   const canContinue = !disabledHint;
-
-  function patchSpec(patch: any) {
-    if (typeof ctx.setSpec === "function") {
-      ctx.setSpec((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        spec: { ...(prev?.spec ?? {}), ...patch },
-      }));
-      return;
-    }
-
-    draft.spec = { ...(draft?.spec ?? {}), ...patch };
-  }
-
-  function patchPrice(patch: any) {
-    if (typeof ctx.setPrice === "function") {
-      ctx.setPrice((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        price: { ...(prev?.price ?? {}), ...patch },
-      }));
-      return;
-    }
-
-    draft.price = { ...(draft?.price ?? {}), ...patch };
-  }
 
   function persistVariants(nextVariants: MadeOrderVariant[]) {
     const cleanVariants = resequenceMadeOrderVariants(nextVariants);

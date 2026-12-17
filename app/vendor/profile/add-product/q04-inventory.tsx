@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from "react";
-import { Alert, type TextInput } from "react-native";
+import { Alert, type TextInputInstance } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import {
   AddProductCard,
@@ -65,17 +65,14 @@ function inferCategoryFromDraft(draft: any): ProductCategory {
 export default function Q04Inventory() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const returnTo = typeof params?.returnTo === "string" ? params.returnTo : "";
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
   const vendorId = safeInt(vendorIdRaw);
 
-  const ctx = useProductDraft() as any;
-  const { draft, setInventoryQty } = ctx;
+  const { draft, setInventoryQty, patchSpec } = useProductDraft() as any;
 
   const madeOnOrder = Boolean((draft?.spec as any)?.made_on_order ?? false);
   const category = inferCategoryFromDraft(draft);
@@ -108,20 +105,6 @@ export default function Q04Inventory() {
   function nextRouteAfterInventory() {
     if (category === "stitched_ready") return "/vendor/profile/add-product/q05a-stitched-total-cost";
     return "/vendor/profile/add-product/q05b-unstitched-cost-per-meter";
-  }
-
-  function patchSpec(patch: any) {
-    if (typeof ctx.setSpec === "function") {
-      ctx.setSpec((prev: any) => ({ ...(prev ?? {}), ...patch }));
-      return;
-    }
-
-    if (typeof ctx.setDraft === "function") {
-      ctx.setDraft((prev: any) => ({
-        ...prev,
-        spec: { ...(prev?.spec ?? {}), ...patch },
-      }));
-    }
   }
 
   function onContinue() {

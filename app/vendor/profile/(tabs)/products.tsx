@@ -13,7 +13,7 @@ import {
   View,
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useAppSelector } from "@/store/hooks";
+import { useVendorId } from "@/store/hooks";
 import { useProductDraft } from "@/components/product/ProductDraftContext";
 import {
   getVendorProduct,
@@ -22,7 +22,7 @@ import {
   type VendorProductCategory as ProductCategory,
 } from "@/services/vendor/vendorProducts";
 import {
-  apColors,
+  apColors as stylesVars,
   apFontFamily,
   apInputTextStyle,
   apRadii,
@@ -591,10 +591,7 @@ export default function VendorProductsScreen() {
   const params = useLocalSearchParams();
   const { resetDraft } = useProductDraft();
 
-  const vendorIdRaw =
-    useAppSelector((s: any) => s?.vendorSlice?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendorSlice?.vendor?.id ?? null) ??
-    useAppSelector((s: any) => s?.vendor?.id ?? null);
+  const vendorIdRaw = useVendorId();
 
   const vendorId = safeInt(vendorIdRaw);
 
@@ -616,7 +613,7 @@ export default function VendorProductsScreen() {
   ).trim();
   const refreshParam = String((params as any)?.refresh ?? "").trim();
 
-  async function fetchProductsReset(options?: { showLoading?: boolean }) {
+  const fetchProductsReset = React.useCallback(async (options?: { showLoading?: boolean }) => {
     if (!vendorId) {
       return;
     }
@@ -648,7 +645,7 @@ export default function VendorProductsScreen() {
         setLoading(false);
       }
     }
-  }
+  }, [vendorId, trimmedSearch]);
 
   async function fetchMore() {
     if (!vendorId) return;
@@ -689,13 +686,7 @@ export default function VendorProductsScreen() {
           showLoading: loadedVendorIdRef.current !== vendorId,
         });
       }
-    }, [
-      vendorId,
-      trimmedSearch,
-      newProductIdParam,
-      updatedProductIdParam,
-      refreshParam,
-    ]),
+    }, [vendorId, fetchProductsReset]),
   );
 
   useEffect(() => {
@@ -1049,22 +1040,6 @@ export default function VendorProductsScreen() {
     />
   );
 }
-const stylesVars = {
-  bg: apColors.bg,
-  cardBg: apColors.card,
-  border: apColors.border,
-  borderSoft: apColors.borderSoft,
-  blue: apColors.blue,
-  blueSoft: apColors.blueSoft,
-  text: apColors.text,
-  subText: apColors.subText,
-  mutedText: apColors.muted,
-  danger: apColors.danger,
-  dangerSoft: "#FEE2E2",
-  dangerBorder: "#FCA5A5",
-  white: apColors.white,
-};
-
 const styles = StyleSheet.create({
   content: {
     padding: 16,
@@ -1111,7 +1086,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: apRadii.control,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     backgroundColor: stylesVars.blueSoft,
     alignItems: "center",
     justifyContent: "center",
@@ -1432,7 +1407,7 @@ const styles = StyleSheet.create({
     borderRadius: apRadii.control,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1494,7 +1469,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     backgroundColor: stylesVars.blueSoft,
     borderWidth: 1,
-    borderColor: "#D7E3FF",
+    borderColor: stylesVars.blueBorder,
     alignItems: "center",
     justifyContent: "center",
   },
